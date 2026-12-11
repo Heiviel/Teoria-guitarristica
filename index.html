@@ -882,7 +882,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p>Cambia la afinación del instrumento (medio tono abajo, Drop D, abiertas, DADGAD, cuartas...) y <b>todos los mástiles de la app se recalculan</b>: las notas de cada traste, las formas de los acordes, los arpegios... Muestra cada cuerda con su frecuencia y cuánto cambia respecto a la estándar, qué trucos aparecen (como el power chord con un dedo en los drops) y un mástil con el nombre de todas las notas. Funciona también con bajo y ukelele. Con el selector ♯ / ♭ de la barra superior eliges cómo se escriben las alteradas.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('escala')" style="margin-top:0">🎼 Escala y grados</h3>
-      <p>Todas las notas de la escala/modo elegido, por todo el mástil. Filtra por grado para aislar un color. Debajo, <b>patrones/posiciones</b>: la misma escala troceada en 5 cajas (4 en las disminuidas) que se tocan sin mover la mano, de 2 o 3 notas por cuerda. La última nota de cada caja, en cada cuerda, es la primera de la siguiente; las cajas de la pentatónica son las cinco clásicas. El selector de arriba, además de los 7 modos, incluye la menor armónica y melódica, las pentatónicas, el blues y las escalas disminuidas (tono–semitono y semitono–tono), que se repiten cada 3 trastes.</p>
+      <p>Todas las notas de la escala/modo elegido, por todo el mástil. Filtra por grado para aislar un color. Debajo, <b>patrones/posiciones</b>: la misma escala troceada en 5 posiciones (4 en las disminuidas) que se tocan sin mover la mano, de 2 o 3 notas por cuerda. En los modos de 7 notas cada posición son dos "zonas" seguidas (las notas a un semitono van siempre juntas) y dos posiciones vecinas comparten una zona; en la pentatónica son las cinco cajas clásicas, que se enlazan por una nota por cuerda. El selector de arriba, además de los 7 modos, incluye la menor armónica y melódica, las pentatónicas, el blues y las escalas disminuidas (tono–semitono y semitono–tono), que se repiten cada 3 trastes.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('modos')" style="margin-top:0">🎨 Modos</h3>
       <p>Los 7 modos de la escala mayor. Pulsa uno para activarlo en toda la app y compararlo con la mayor. La nota (o notas) que lo diferencia de la mayor pulsa con un anillo en el mástil y en los patrones — es lo que le da su sabor propio. Al final, una lista con el acorde que pide cada modo (Dórico → m7, Mixolidio → dominante...) que puedes oír tocando el acorde y la escala encima.</p>
@@ -1288,13 +1288,12 @@ function visibleScale(){
   const names={harmonic:"Menor armónica",melodic:"Menor melódica",pentM:"Pentatónica mayor",pentm:"Pentatónica menor",blues:"Blues",dimTS:"Disminuida (tono–semitono)",dimST:"Disminuida (semitono–tono)"};
   return {pcs,labels:p.lbl,colors:p.col,name:`${NN[root]} ${names[scaleKind]}`,steps:st};
 }
-/* Posiciones/cajas. Cada posición es una "caja" con 2 o 3 notas por cuerda, y la última nota de una caja
-   en cada cuerda es la primera de la siguiente (se enlazan por UNA nota por cuerda, sin repetir trastes sueltos).
-   Cómo se construye:
-   - Se elige un "esqueleto" de 5 notas de la escala (en la pentatónica, ella misma; en una escala de 7 notas, la
-     pentatónica que mejor cabe en la mano; en el blues, la pentatónica menor) y se trocea en 5 cajas de 2 notas por cuerda.
-   - Cada caja incluye además las notas de la escala que quedan entre esas dos notas de cada cuerda (así salen 2 o 3 por cuerda).
-   - Las escalas de 8 notas (disminuidas) usan 4 cajas de 3 notas por cuerda, enlazadas por una nota.
+/* Posiciones/cajas (5 por escala; 4 en las disminuidas). Cada una tiene 2 o 3 notas por cuerda y cabe en 4-5 trastes.
+   - Modos de 7 notas (método de "zonas", el de los manuales de guitarra): en la cuerda grave, las notas a un semitono forman una
+     zona; cada posición son dos zonas seguidas y en las demás cuerdas se sigue la escala hacia arriba hasta el último traste de la
+     posición. Posiciones vecinas comparten una zona. Para Sol mayor reproduce las 5 posiciones de las tablas publicadas.
+   - Pentatónicas y blues: las 5 cajas clásicas (2 notas por cuerda), enlazadas por una nota por cuerda; el blues añade la ♭5.
+   - Escalas de 8 notas: 4 cajas de 3 notas por cuerda.
    Cada ventana devuelve "cells": los trastes de cada cuerda (índice 0 = cuerda más grave). */
 function positionWindows(pcsOverride){
   const pcs=[...new Set((pcsOverride||visibleScale().pcs).map(p=>((p%12)+12)%12))];
@@ -1347,7 +1346,47 @@ function positionWindows(pcsOverride){
   };
   let best=null;
   const consider=r=>{if(r&&(!best||r.span<best.span||(r.span===best.span&&r.tot<best.tot)))best=r;};
-  if(n<=7){
+  /* Método de las "zonas" (el de los manuales): en la cuerda grave las notas que están a un semitono forman una zona (3-4, 7-1...).
+     Cada posición = dos zonas seguidas; en el resto de cuerdas se sigue la escala hacia arriba, nota a nota, hasta el último traste
+     de la posición. Dos posiciones vecinas comparten una zona (1 o 2 notas por cuerda). En los modos diatónicos salen 5 posiciones. */
+  const zoneMethod=()=>{
+    const cl=[];let c=-1;abs.forEach((v,i)=>{if(i===0||v-abs[i-1]>1)c++;cl.push(c);});
+    const rng=[];cl.forEach((k,i)=>{if(!rng[k])rng[k]=[i,i];else rng[k][1]=i;});
+    const k0=cl[abs.findIndex(m=>m>=OPEN[0])];
+    const startIdx=rng[k0][0];
+    if(startIdx+n>=abs.length)return null;
+    const Kc=cl[startIdx+n]-k0; /* nº de zonas por octava */
+    if(Kc<4||Kc>6)return null;
+    const wins=[];let span=0,tot=0;
+    for(let q=0;q<Kc;q++){
+      const k=k0+q;if(!rng[k+1])return null;
+      const i0=rng[k][0],i1=rng[k+1][1];
+      const hi=abs[i1]-OPEN[0];
+      const cells=[Array.from({length:i1-i0+1},(_,j)=>abs[i0+j]-OPEN[0])];
+      let last=i1;
+      for(let t=1;t<L;t++){
+        let j=last+1;const fr=[];
+        while(j<abs.length&&abs[j]-OPEN[t]<0)j++;
+        while(j<abs.length&&(abs[j]-OPEN[t]<=hi||(fr.length&&abs[j]-abs[j-1]===1))){fr.push(abs[j]-OPEN[t]);j++;} /* una zona (semitono) nunca se parte */
+        if(fr.length<2||fr.length>4)return null;
+        cells.push(fr);last=j-1;
+      }
+      const f0=cells.flat();const w0=Math.max(...f0)-Math.min(...f0);
+      if(w0>5)return null;
+      span=Math.max(span,w0);tot+=w0;
+      for(let j=-2;j<=2;j++){
+        const cc=cells.map(c=>c.map(f=>f+12*j).filter(f=>f>=0));
+        if(cc.some(c=>!c.length))continue;
+        const fl=cc.flat();const a=Math.min(...fl),z=Math.max(...fl);
+        if(z>FRETS||a>13)continue;
+        if(fl.length<Math.ceil(f0.length*0.6))continue;
+        wins.push({start:a,end:z,cells:cc});
+      }
+    }
+    return {wins,span,tot};
+  };
+  if(n===7){const z=zoneMethod();if(z)best=z;}
+  if(!best&&n<=7){
     /* esqueleto de 5 notas: la propia escala si es pentatónica; si no, la pentatónica (de las 21 posibles) que mejor cabe en la mano */
     const sorted=pcs.slice().sort((x,y)=>x-y);
     const masks=[];
@@ -1358,7 +1397,7 @@ function positionWindows(pcsOverride){
       const sk=[];abs.forEach((v,i)=>{if(sub.has(((v%12)+12)%12))sk.push(i);});
       consider(build(sk,5,1,1));
     });
-  } else {
+  } else if(n>7){
     /* escalas de 8 notas (disminuidas): 4 cajas de 3 notas por cuerda, enlazadas por una nota */
     const all=abs.map((_,i)=>i);
     consider(build(all,Math.ceil(n/2),2,2));
@@ -1368,6 +1407,8 @@ function positionWindows(pcsOverride){
   /* una caja que es otra de una octava más abajo (misma forma, 12 trastes más arriba) no aporta nada nuevo */
   const key=w=>w.cells.map(c=>c.join(",")).join("|");
   wins=wins.filter(w=>!(w.start>=12&&wins.some(o=>o!==w&&key(o)===key({cells:w.cells.map(c=>c.map(f=>f-12))}))));
+  /* una caja recortada por la cejuela que ya está contenida en otra no se muestra */
+  wins=wins.filter(w=>!wins.some(o=>o!==w&&w.cells.every((c,t)=>c.every(f=>o.cells[t].includes(f)))&&(o.cells.flat().length>w.cells.flat().length)));
   return wins.map((w,i)=>({name:`Posición ${i+1}`,start:w.start,end:w.end,cells:w.cells}));
 }
 
