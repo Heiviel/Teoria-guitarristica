@@ -882,7 +882,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p>Cambia la afinación del instrumento (medio tono abajo, Drop D, abiertas, DADGAD, cuartas...) y <b>todos los mástiles de la app se recalculan</b>: las notas de cada traste, las formas de los acordes, los arpegios... Muestra cada cuerda con su frecuencia y cuánto cambia respecto a la estándar, qué trucos aparecen (como el power chord con un dedo en los drops) y un mástil con el nombre de todas las notas. Funciona también con bajo y ukelele. Con el selector ♯ / ♭ de la barra superior eliges cómo se escriben las alteradas.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('escala')" style="margin-top:0">🎼 Escala y grados</h3>
-      <p>Todas las notas de la escala/modo elegido, por todo el mástil. Filtra por grado para aislar un color. Debajo, <b>patrones/posiciones</b>: la misma escala troceada en cajas que se tocan sin mover la mano. El selector de arriba, además de los 7 modos, incluye la menor armónica y melódica, las pentatónicas, el blues y las escalas disminuidas (tono–semitono y semitono–tono), que se repiten cada 3 trastes.</p>
+      <p>Todas las notas de la escala/modo elegido, por todo el mástil. Filtra por grado para aislar un color. Debajo, <b>patrones/posiciones</b>: la misma escala troceada en 5 cajas (4 en las disminuidas) que se tocan sin mover la mano, de 2 o 3 notas por cuerda. La última nota de cada caja, en cada cuerda, es la primera de la siguiente; las cajas de la pentatónica son las cinco clásicas. El selector de arriba, además de los 7 modos, incluye la menor armónica y melódica, las pentatónicas, el blues y las escalas disminuidas (tono–semitono y semitono–tono), que se repiten cada 3 trastes.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('modos')" style="margin-top:0">🎨 Modos</h3>
       <p>Los 7 modos de la escala mayor. Pulsa uno para activarlo en toda la app y compararlo con la mayor. La nota (o notas) que lo diferencia de la mayor pulsa con un anillo en el mástil y en los patrones — es lo que le da su sabor propio. Al final, una lista con el acorde que pide cada modo (Dórico → m7, Mixolidio → dominante...) que puedes oír tocando el acorde y la escala encima.</p>
@@ -1288,13 +1288,87 @@ function visibleScale(){
   const names={harmonic:"Menor armónica",melodic:"Menor melódica",pentM:"Pentatónica mayor",pentm:"Pentatónica menor",blues:"Blues",dimTS:"Disminuida (tono–semitono)",dimST:"Disminuida (semitono–tono)"};
   return {pcs,labels:p.lbl,colors:p.col,name:`${NN[root]} ${names[scaleKind]}`,steps:st};
 }
-/* Posiciones/cajas: ancla cada posición donde cae cada nota de la escala visible sobre la 6ª cuerda */
+/* Posiciones/cajas. Cada posición es una "caja" con 2 o 3 notas por cuerda, y la última nota de una caja
+   en cada cuerda es la primera de la siguiente (se enlazan por UNA nota por cuerda, sin repetir trastes sueltos).
+   Cómo se construye:
+   - Se elige un "esqueleto" de 5 notas de la escala (en la pentatónica, ella misma; en una escala de 7 notas, la
+     pentatónica que mejor cabe en la mano; en el blues, la pentatónica menor) y se trocea en 5 cajas de 2 notas por cuerda.
+   - Cada caja incluye además las notas de la escala que quedan entre esas dos notas de cada cuerda (así salen 2 o 3 por cuerda).
+   - Las escalas de 8 notas (disminuidas) usan 4 cajas de 3 notas por cuerda, enlazadas por una nota.
+   Cada ventana devuelve "cells": los trastes de cada cuerda (índice 0 = cuerda más grave). */
 function positionWindows(pcsOverride){
-  const pcs=pcsOverride||visibleScale().pcs;
-  const open=OPEN[0];
-  const span=pcs.length<=6?3:4;
-  const anchors=pcs.map(pc=>{for(let f=0;f<12;f++)if((open+f)%12===pc)return f;return 0;}).sort((a,b)=>a-b);
-  return anchors.map((start,i)=>{let end=start+span;if(end>FRETS)end=FRETS;return{name:`Posición ${i+1}`,start,end};});
+  const pcs=[...new Set((pcsOverride||visibleScale().pcs).map(p=>((p%12)+12)%12))];
+  const n=pcs.length,L=OPEN.length;
+  const set=new Set(pcs);
+  const abs=[]; /* todas las notas de la escala (alturas MIDI), de grave a agudo */
+  for(let m=Math.min(...OPEN)-12;m<Math.max(...OPEN)+12*5;m++)if(set.has(((m%12)+12)%12))abs.push(m);
+  /* Una caja = en cada cuerda, el tramo de "anclas" A[u_t+step*p] .. A[u_t+step*p+len] (y todas las notas de la escala que quedan entre medias).
+     La cuerda t usa el mismo desplazamiento u_t para todas las cajas; así la última nota de una caja es siempre la primera de la siguiente.
+     Los u_t se eligen cuerda a cuerda para que la caja resulte lo más compacta posible con esta afinación. */
+  const build=(A,P,step,len)=>{
+    const perOct=A===abs?n:5;
+    const lo=(u,p)=>A[u+step*p],hi=(u,p)=>A[u+step*p+len];
+    const frets=(t,u,p)=>{const r=[];for(let j=lo(u,p);j<=hi(u,p);j++)r.push(abs[j]-OPEN[t]);return r;};
+    const bound=new Array(P).fill(null);
+    const us=[];
+    for(let t=0;t<L;t++){
+      const base=A.findIndex(i=>abs[i]>=OPEN[t]);
+      let bestU=null,bestM=1e9,bestS=1e9,nb=null;
+      for(let u=base-(t===0?-0:perOct);u<=base+(t===0?0:perOct);u++){
+        if(u<0||u+step*(P-1)+len>=A.length)continue;
+        let m=0,sum=0;const cand=[];
+        for(let p=0;p<P;p++){
+          const fr=frets(t,u,p);
+          let mn=Math.min(...fr),mx=Math.max(...fr);
+          if(bound[p]){mn=Math.min(mn,bound[p][0]);mx=Math.max(mx,bound[p][1]);}
+          cand.push([mn,mx]);m=Math.max(m,mx-mn);sum+=mx-mn;
+        }
+        if(m<bestM||(m===bestM&&sum<bestS)){bestM=m;bestS=sum;bestU=u;nb=cand;}
+      }
+      if(bestU===null)return null;
+      us.push(bestU);for(let p=0;p<P;p++)bound[p]=nb[p];
+    }
+    const wins=[];let span=0,tot=0;
+    for(let p=0;p<P;p++){
+      const cells=us.map((u,t)=>frets(t,u,p));
+      const f0=cells.flat();const w0=Math.max(...f0)-Math.min(...f0);
+      span=Math.max(span,w0);tot+=w0;
+      /* copias de la misma caja en cada octava; junto a la cejuela vale la caja recortada (lo que cae por debajo del traste 0 no existe) */
+      for(let j=-2;j<=2;j++){
+        const cc=cells.map(c=>c.map(f=>f+12*j).filter(f=>f>=0));
+        if(cc.some(c=>!c.length))continue;
+        const fl=cc.flat();const a=Math.min(...fl),z=Math.max(...fl);
+        if(z>FRETS||a>13)continue;
+        if(fl.length<Math.ceil(f0.length*0.6))continue;
+        wins.push({start:a,end:z,cells:cc});
+      }
+    }
+    return {wins,span,tot};
+  };
+  let best=null;
+  const consider=r=>{if(r&&(!best||r.span<best.span||(r.span===best.span&&r.tot<best.tot)))best=r;};
+  if(n<=7){
+    /* esqueleto de 5 notas: la propia escala si es pentatónica; si no, la pentatónica (de las 21 posibles) que mejor cabe en la mano */
+    const sorted=pcs.slice().sort((x,y)=>x-y);
+    const masks=[];
+    if(n===5)masks.push((1<<n)-1);
+    else for(let m=0;m<(1<<n);m++){let c=0;for(let i=0;i<n;i++)if(m>>i&1)c++;if(c===5)masks.push(m);}
+    masks.forEach(m=>{
+      const sub=new Set(sorted.filter((_,i)=>m>>i&1));
+      const sk=[];abs.forEach((v,i)=>{if(sub.has(((v%12)+12)%12))sk.push(i);});
+      consider(build(sk,5,1,1));
+    });
+  } else {
+    /* escalas de 8 notas (disminuidas): 4 cajas de 3 notas por cuerda, enlazadas por una nota */
+    const all=abs.map((_,i)=>i);
+    consider(build(all,Math.ceil(n/2),2,2));
+  }
+  if(!best)return [];
+  let wins=best.wins.sort((x,y)=>x.start-y.start||x.end-y.end);
+  /* una caja que es otra de una octava más abajo (misma forma, 12 trastes más arriba) no aporta nada nuevo */
+  const key=w=>w.cells.map(c=>c.join(",")).join("|");
+  wins=wins.filter(w=>!(w.start>=12&&wins.some(o=>o!==w&&key(o)===key({cells:w.cells.map(c=>c.map(f=>f-12))}))));
+  return wins.map((w,i)=>({name:`Posición ${i+1}`,start:w.start,end:w.end,cells:w.cells}));
 }
 
 /* ================= AUDIO ================= */
@@ -1582,9 +1656,9 @@ function miniFretboardHTML(title, win, rowsData, compact, barreGroups){
 /* Cajas individuales estilo "chuleta": una por posición, con su propio mini-diapasón */
 function positionBoxHTML(idx,win,pcs,labels,colors,rootPc,charPcs){
   const rows=new Array(OPEN.length).fill(null);
-  for(let sIdx=0;sIdx<6;sIdx++){
+  for(let sIdx=0;sIdx<OPEN.length;sIdx++){
     const notes=[];
-    for(let f=win.start;f<=win.end;f++){
+    for(const f of (win.cells?win.cells[sIdx]:Array.from({length:win.end-win.start+1},(_,i)=>win.start+i))){
       const pc=(OPEN[sIdx]+f)%12;const di=pcs.indexOf(pc);
       if(di>=0)notes.push({fret:f,label:showNames?NN[pc].replace("#","♯"):labels[di],color:colors[di],isRoot:pc===rootPc,charNote:!!(charPcs&&charPcs.includes(pc))});
     }
@@ -2224,9 +2298,12 @@ let lickScaleKind="pentm",lickPosSel="0",lickLen=12,lickTempo=220,lickSeq=[],lic
 function lickPcs(){return lickScaleKind==="modo"?steps().map(s=>(root+s)%12):PENT[lickScaleKind].iv.map(x=>(root+x)%12);}
 function buildLickNotes(win,pcs){
   const arr=[];
-  for(let s=0;s<OPEN.length;s++)for(let f=win.start;f<=win.end;f++){
-    const pc=(OPEN[s]+f)%12;
-    if(pcs.includes(pc))arr.push({s,f,pc,midi:OPEN[s]+f});
+  for(let s=0;s<OPEN.length;s++){
+    const frs=win.cells?win.cells[s]:Array.from({length:win.end-win.start+1},(_,i)=>win.start+i);
+    for(const f of frs){
+      const pc=(OPEN[s]+f)%12;
+      if(pcs.includes(pc))arr.push({s,f,pc,midi:OPEN[s]+f});
+    }
   }
   arr.sort((a,b)=>a.midi-b.midi);
   return arr;
