@@ -528,6 +528,10 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <span class="pill" id="triadModePill" style="margin-bottom:10px;display:inline-block"></span>
       <p>Una triada tiene tres notas: <b>Fundamental (R)</b>, <b>3ª</b> (define mayor/menor) y <b>5ª</b> (justa, o disminuida). Según qué nota quede en el bajo obtenemos las <b>inversiones</b> — mismas notas, distinto color y posición.</p>
       <div class="controls">
+        <select id="selTriadSrc" title="De dónde salen las triadas"></select>
+        <select id="selTriadQ" title="Calidad de la triada"></select>
+      </div>
+      <div class="controls">
         <select id="selStringSet"></select>
         <select id="selInversion"></select>
         <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px">
@@ -1252,10 +1256,23 @@ function findShapeFixed(strIdxs,pcsOrdered,fixedIdx,fixedFret,spanBefore,spanAft
   }
   return fr;
 }
-function shapeFor(deg,setI,invI){
-  const pcs=triadPCs(deg),inv=INVS[invI],set=SETS[setI];
+function shapeForPcs(pcs,setI,invI){
+  const inv=INVS[invI],set=SETS[setI];
   const fr=findShape(set.i,inv.o.map(oi=>pcs[oi]));
   return fr?{strs:set.i,frets:fr,roles:inv.r}:null;
+}
+function shapeFor(deg,setI,invI){return shapeForPcs(triadPCs(deg),setI,invI);}
+/* Pestaña Triadas: las triadas pueden salir de armonizar el modo activo (grados I–VII) o ser "libres"
+   (cualquier fundamental + calidad), que es lo único posible con pentatónicas, blues y escalas simétricas. */
+const TRIAD_Q={maj:{n:"Mayor",suf:"",iv:[0,4,7]},min:{n:"Menor",suf:"m",iv:[0,3,7]},dim:{n:"Disminuida",suf:"dim",iv:[0,3,6]},aug:{n:"Aumentada",suf:"aug",iv:[0,4,8]}};
+let triadFree=false,triadFreeQ="maj",triadFreeRoot=null;
+const triadIsFree=()=>triadFree||scaleKind!=="modo";
+function freeTriadPcs(r){return TRIAD_Q[triadFreeQ].iv.map(x=>(r+x)%12);}
+/* Triadas (fundamental + calidad) que caben enteras en la escala visible: p. ej. en Am pentatónica, Am y C */
+function triadsInScale(){
+  const set=new Set(visibleScale().pcs),out=[];
+  for(let r=0;r<12;r++)Object.keys(TRIAD_Q).forEach(q=>{if(TRIAD_Q[q].iv.every(x=>set.has((r+x)%12)))out.push({r,q});});
+  return out;
 }
 function shapeMidis(sh){return sh.strs.map((s,i)=>OPEN[s]+sh.frets[i]);}
 /* Acordes de 4 notas (séptimas): 7ª sobre la triada de cada grado, según el modo activo */
@@ -2167,21 +2184,38 @@ function playProg7(p){
 }
 /* ================= RENDER: TRIADAS ================= */
 function renderTriads(){
-  document.getElementById("triadModePill").textContent="Basado en el modo: "+modeName();
+  const free=triadIsFree();
+  const fRoot=triadFreeRoot===null?root:triadFreeRoot;
+  const pcsOf=d=>free?freeTriadPcs(d):triadPCs(d); // d = grado (modo) o fundamental (libre)
+  const tName=d=>{const p=pcsOf(d);return free?`${NN[p[0]]}${TRIAD_Q[triadFreeQ].suf}`:`${NN[p[0]]}${({maj:"",min:"m",dim:"dim",aug:"aug"})[triadQual(d)]}`;};
+  const shp=(d,v)=>shapeForPcs(pcsOf(d),ssIdx,v);
+  const cur=free?fRoot:curDeg;
+  document.getElementById("triadModePill").textContent=free?(scaleKind==="modo"?"Triada libre (fundamental + calidad a tu elección)":`Triada libre · escala activa: ${visibleScale().name}`):"Basado en el modo: "+modeName();
+  const src=document.getElementById("selTriadSrc");src.innerHTML="";
+  src.add(new Option("Grados de la escala (modo de 7 notas)","scale"));src.add(new Option("Triada libre (fundamental + calidad)","free"));
+  src.value=free?"free":"scale";src.disabled=scaleKind!=="modo";
+  src.title=scaleKind!=="modo"?"Con pentatónicas, blues o escalas simétricas solo hay triada libre (no hay 7 grados que armonizar)":"";
+  src.onchange=e=>{triadFree=e.target.value==="free";if(triadFree&&triadFreeRoot===null)triadFreeRoot=root;renderTriads();};
+  const sq=document.getElementById("selTriadQ");sq.innerHTML="";
+  Object.keys(TRIAD_Q).forEach(k=>sq.add(new Option(TRIAD_Q[k].n,k)));sq.value=triadFreeQ;sq.hidden=!free;
+  sq.onchange=e=>{triadFreeQ=e.target.value;renderTriads();};
   const ss=document.getElementById("selStringSet");ss.innerHTML="";SETS.forEach((s,i)=>ss.add(new Option(s.l,i)));if(ssIdx>=SETS.length)ssIdx=0;ss.value=ssIdx;
   const si=document.getElementById("selInversion");si.innerHTML="";INVS.forEach((v,i)=>si.add(new Option(v.n,i)));si.value=invIdx;
   si.disabled=allInv;
   const g=document.getElementById("triadGrid");g.innerHTML="";
-  ROM.forEach((base,i)=>{
-    const q=triadQual(i);
-    const chordName=`${NN[triadPCs(i)[0]]}${q==="maj"?"":q==="min"?"m":"dim"}`;
-    const b=document.createElement("button");b.className="degcard"+(curDeg===i?" on":"");
-    b.innerHTML=`<div class="rom">${romanFor(i)}</div><div class="q">${chordName}</div>`;
-    b.onclick=()=>{curDeg=i;renderTriads();
+  const inScale=new Set(triadsInScale().filter(t=>t.q===triadFreeQ).map(t=>t.r));
+  const cards=free?[...Array(12).keys()]:[...Array(7).keys()];
+  cards.forEach(i=>{
+    const chordName=tName(i);
+    const b=document.createElement("button");b.className="degcard"+(cur===i?" on":"");
+    b.innerHTML=free
+      ?`<div class="rom">${chordName}</div><div class="q">${inScale.has(i)?"cabe en la escala":"fuera de la escala"}</div>`
+      :`<div class="rom">${romanFor(i)}</div><div class="q">${chordName}</div>`;
+    b.onclick=()=>{if(free)triadFreeRoot=i;else curDeg=i;renderTriads();
       if(allInv){
-        try{const c=ctx();let t0=c.currentTime;for(let v=0;v<3;v++){const s2=shapeFor(i,ssIdx,v);if(s2)shapeMidis(s2).forEach((m,k)=>pluck(m,t0+k*.05,.9));t0+=.8;}}catch(e){console.warn("Audio no disponible:",e);}
+        try{const c=ctx();let t0=c.currentTime;for(let v=0;v<3;v++){const s2=shp(i,v);if(s2)shapeMidis(s2).forEach((m,k)=>pluck(m,t0+k*.05,.9));t0+=.8;}}catch(e){console.warn("Audio no disponible:",e);}
       } else {
-        const sh=shapeFor(i,ssIdx,invIdx);
+        const sh=shp(i,invIdx);
         if(sh){
           flashShapePositions("fbTriads",sh.strs.map((s,k)=>[{s,f:sh.frets[k]}]),.055);
           try{strum(shapeMidis(sh));}catch(e){console.warn("Audio no disponible:",e);}
@@ -2194,9 +2228,13 @@ function renderTriads(){
   const roleColor={R:"#C9A227","3":"#4FA8A0","5":"#E4C766"};
   const draw=sh=>{if(!sh)return;sh.strs.forEach((s,i)=>{const pc=(OPEN[s]+sh.frets[i])%12;const lbl=showNames?NN[pc].replace("#","♯"):sh.roles[i];addDot(el,geo,s,sh.frets[i],lbl,roleColor[sh.roles[i]],sh.roles[i]==="R",false,()=>pluck(OPEN[s]+sh.frets[i],ctx().currentTime));});};
   let info="";
-  if(allInv){for(let v=0;v<3;v++)draw(shapeFor(curDeg,ssIdx,v));info=`Las 3 inversiones de ${NN[triadPCs(curDeg)[0]]} en ${SETS[ssIdx].l.toLowerCase()} — la misma triada recorre el mástil.`;}
-  else{const sh=shapeFor(curDeg,ssIdx,invIdx);draw(sh);
-    if(sh)info=`${INVS[invIdx].n} · trastes ${sh.frets.join("-")} · bajo en ${INVS[invIdx].r[0]==="R"?"la fundamental":INVS[invIdx].r[0]==="3"?"la 3ª":"la 5ª"}.`;}
+  if(allInv){for(let v=0;v<3;v++)draw(shp(cur,v));info=`Las 3 inversiones de ${tName(cur)} en ${SETS[ssIdx].l.toLowerCase()} — la misma triada recorre el mástil.`;}
+  else{const sh=shp(cur,invIdx);draw(sh);
+    if(sh)info=`${tName(cur)} · ${INVS[invIdx].n} · trastes ${sh.frets.join("-")} · bajo en ${INVS[invIdx].r[0]==="R"?"la fundamental":INVS[invIdx].r[0]==="3"?"la 3ª":"la 5ª"}.`;}
+  if(scaleKind!=="modo"){
+    const fit=triadsInScale().map(t=>NN[t.r]+TRIAD_Q[t.q].suf);
+    info+=` En ${visibleScale().name} las triadas que caben enteras son: ${fit.length?fit.join(", "):"ninguna"}. Puedes ver cualquier otra igualmente: son triadas libres.`;
+  }
   document.getElementById("triadInfo").textContent=info;
 }
 /* ================= CICLO DE CUARTAS (práctica de memorización) ================= */
@@ -2907,6 +2945,7 @@ function chordVoicings(rootPc,tpl,maxOut){
         const have=new Set(snd.map(i=>cur[i].t));
         for(const r of required)if(!have.has(r))return;
         const fr=cur.map(o=>o?o.f:null);
+        if(fingerCount(fr)>4)return; // tocable: como mucho 4 dedos (una cejilla cuenta como uno)
         const key=fr.join(",");
         if(found.has(key))return;
         const fretted=fr.filter(f=>f>0);
@@ -3814,7 +3853,7 @@ function renderAll(){
   if(tab==="armonia")renderModoGated("armonia",renderHarmony,"Armonización","Armoniza cada grado de una escala de 7 notas. Una pentatónica/blues no tiene 7 grados definidos, así que la tabla no tendría sentido.");
   if(tab==="septimas")renderModoGated("septimas",renderSeventh,"Acordes de 7ª","Cada acorde de 4 notas sale de apilar terceras sobre un grado de la escala de 7 notas — igual que Armonización, necesita un modo.");
   if(tab==="cuartas")renderModoGated("cuartas",renderQuartal,"Acordes por cuartas","Se apilan notas de la escala saltando de 3 en 3 grados — necesita una escala de 7 notas para que el grado signifique algo.");
-  if(tab==="triadas")renderModoGated("triadas",renderTriads,"Triadas e inversiones","Las triadas de esta pestaña son las que salen de armonizar cada grado de la escala de 7 notas.",renderCycle);
+  if(tab==="triadas"){renderTriads();renderCycle();}
   if(tab==="arpegios")renderModoGated("arpegios",renderArpeggios,"Arpegios","Los arpegios aquí son los de las triadas armonizadas grado a grado, igual que en Triadas.");
   if(tab==="licks")renderLicksTab();
   if(tab==="caged")renderCondGated("caged",renderCaged,"CAGED",(INSTRUMENTS[instrumentKey].hasCaged?"Las 5 formas de acorde abierto (C-A-G-E-D) son acordes de guitarra en afinación estándar (o bajada por igual, como medio tono abajo). Con «"+tuningLabel(currentTuning())+"» las cuerdas ya no guardan esas distancias — elige una afinación estándar o bajada, arriba, para usar esta pestaña.":"Las 5 formas de acorde abierto (C-A-G-E-D) son una tradición específica de la guitarra de 6 cuerdas con afinación estándar. No existe un equivalente directo en "+INSTRUMENTS[instrumentKey].name.toLowerCase()+" — cambia a Guitarra arriba para usar esta pestaña."),()=>INSTRUMENTS[instrumentKey].hasCaged&&tuningShift()!==null,"instrument-gate");
@@ -3870,7 +3909,7 @@ document.getElementById("selAccidental").onchange=e=>setAccidental(e.target.valu
 document.getElementById("selTuning").onchange=e=>setTuning(e.target.value);
 refreshTuningSelect();
 const sr=document.getElementById("selRoot");NN.forEach((n,i)=>sr.add(new Option(n.replace("#","♯"),i)));
-sr.onchange=e=>{root=+e.target.value;buildRoot=root;renderAll();};
+sr.onchange=e=>{root=+e.target.value;buildRoot=root;triadFreeRoot=null;renderAll();};
 const sm=document.getElementById("selMode");
 {const og1=document.createElement("optgroup");og1.label="Modos (7 notas)";
 MODES.forEach((m,i)=>{const o=document.createElement("option");o.value="mode-"+i;o.textContent=m.n+(m.alias?" — "+m.alias:"");og1.appendChild(o);});
