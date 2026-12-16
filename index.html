@@ -937,6 +937,26 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p class="hint" id="bluesTip"></p>
     </div>
     <div class="card">
+      <h2>Blue notes</h2>
+      <p>Las <b>blue notes</b> son las notas "dobladas" del blues: la <b>♭3</b> y la <b>♭5</b> de la tonalidad (y, en menor medida, la ♭7). No pertenecen ni a la escala mayor ni a la menor: nacen de mezclar la música africana con la afinación europea, y por eso en la guitarra no son notas fijas, sino <b>bends, deslizamientos y microtonos</b> entre la 3ª menor y la mayor, y entre la 4ª y la 5ª.</p>
+      <p style="font-size:13px"><b>El choque clave:</b> el blues toca acordes dominantes (con 3ª <i>mayor</i>) mientras la melodía insiste en la ♭3 (<i>menor</i>). Esa fricción, ♭3 contra 3ª mayor, es el sonido blues. Se suele resolver subiendo medio tono (un bend de la ♭3 hacia la 3ª). La <b>♭5</b> no se toca para quedarse: es una nota de paso entre la 4ª y la 5ª. Fíjate también en que las blue notes <b>se miden desde la tonalidad, no desde el acorde</b>: la misma nota cambia de función en el I, el IV y el V (míralo en la tabla).</p>
+      <div class="controls">
+        <select id="selBlueChord"></select>
+        <select id="selBlueZone"></select>
+        <button class="btn-gold" id="btnBluePlay">▶ Acorde + ♭3 → 3ª</button>
+      </div>
+      <div class="fb-scroll"><div class="fretboard" id="fbBlue"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>R del acorde</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>3ª</span>
+        <span><span class="sw" style="background:#E4C766"></span>5ª</span>
+        <span><span class="sw" style="background:#9C6FB8"></span>♭7</span>
+        <span><span class="sw" style="background:#E4785C;border:2px solid #fff"></span>blue note (♭3 y ♭5 de la tonalidad)</span>
+      </div>
+      <div style="overflow-x:auto"><table id="blueTable"></table></div>
+      <p class="hint" id="blueInfo"></p>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">¿Qué pentatónica sobre cada acorde?</h3>
       <p style="font-size:13px">Sobre un mismo acorde caben varias pentatónicas, cada una con su color. Cambia de una a otra cada pocos compases en vez de soltar toda la escala de golpe: presentas las notas poco a poco y el solo no suena monótono. La fundamental es la tónica de arriba.</p>
       <div class="controls"><select id="selPentChord"></select></div>
@@ -3635,6 +3655,7 @@ function renderBlues(){
   document.getElementById("chkBluesLoop").checked=bluesLoop;
   document.getElementById("bluesTip").textContent=`En ${nmS(root%12)}: ${BLUES_VARIANTS[bluesVariant].tip} Sobre los 12 compases funciona la pentatónica menor de ${nmS(root%12)} (con la ♭5 como nota "blue"); sobre el acorde I también suena bien la pentatónica mayor.`;
   renderBluesGrid();renderBluesBoard();
+  renderBlueNotes();
   renderPentChord();
 }
 /* Pentatónicas que encajan sobre un acorde ("Improvisación para Muñones", cap. de pentatónicas). off = semitonos
@@ -3655,6 +3676,59 @@ const PENT_CHORD={
     {off:3,t:"m",w:"Pentatónica menor 3 semitonos por encima",s:"Sonoridad alterada (♭9, ♯9, ♭5, ♯5)."}]}
 };
 let pentChordKind="m7";
+/* ---- Blue notes: ♭3 y ♭5 de la tonalidad vistas sobre el acorde que suena (I7, IV7 o V7) ---- */
+let blueChord=0,blueZone=0;
+const BLUE_CHORDS=[{r:"I7",off:0},{r:"IV7",off:5},{r:"V7",off:7}];
+const BLUE_ZONES=[{n:"Todo el mástil",lo:0,hi:FRETS},{n:"Trastes 0–5",lo:0,hi:5},{n:"Trastes 4–9",lo:4,hi:9},{n:"Trastes 7–12",lo:7,hi:12},{n:"Trastes 12–17",lo:12,hi:17}];
+/* Qué es una blue note según el intervalo que forma con la fundamental del acorde que suena */
+const BLUE_FN={
+ 0:["fundamental","Nota del acorde: descansas."],
+ 1:["♭9","Tensión de dominante: pide bajar medio tono a la fundamental."],
+ 2:["9ª","Color suave: encaja en el dominante."],
+ 3:["♯9","El choque clásico: suena a 3ª menor sobre un acorde de 3ª mayor. Resuelve subiendo medio tono (bend) a la 3ª."],
+ 4:["3ª","Nota del acorde."],
+ 5:["4ª / 11ª","Evita descansar en ella: choca con la 3ª. Úsala de paso hacia la 3ª."],
+ 6:["♭5 / ♯11","Nota de paso: va de la 4ª a la 5ª. No te quedes en ella."],
+ 7:["5ª","Nota del acorde."],
+ 8:["♭13","Tensión de dominante: resuelve bajando medio tono a la 5ª."],
+ 9:["13ª / 6ª","Color dulce de dominante."],
+ 10:["♭7","Nota del acorde: aquí la blue note es, en realidad, una nota estable."],
+ 11:["7ª mayor","Choca con la ♭7 del acorde (a un semitono). Solo de paso."]};
+function renderBlueNotes(){
+  const sc=document.getElementById("selBlueChord"),sz=document.getElementById("selBlueZone");if(!sc)return;
+  sc.innerHTML="";BLUE_CHORDS.forEach((c,i)=>sc.add(new Option(`Sobre el ${c.r} (${fullChordName((root+c.off)%12,tplByQ("7"))})`,i)));sc.value=blueChord;
+  sz.innerHTML="";BLUE_ZONES.forEach((z,i)=>sz.add(new Option(z.n,i)));sz.value=blueZone;
+  sc.onchange=e=>{blueChord=+e.target.value;renderBlueNotes();};
+  sz.onchange=e=>{blueZone=+e.target.value;renderBlueNotes();};
+  const t=root%12,c=BLUE_CHORDS[blueChord],r=(t+c.off)%12,z=BLUE_ZONES[blueZone];
+  const b3=(t+3)%12,b5=(t+6)%12;
+  const role={[r]:"R",[(r+4)%12]:"3",[(r+7)%12]:"5",[(r+10)%12]:"♭7"};
+  const el=document.getElementById("fbBlue"),geo=fbBase(el);
+  for(let st=0;st<OPEN.length;st++)for(let f=z.lo;f<=z.hi;f++){
+    const m=OPEN[st]+f,pc=m%12,isBlue=pc===b3||pc===b5;
+    const rl=role[pc];if(!rl&&!isBlue)continue;
+    const lbl=showNames?nmS(pc):(isBlue?(pc===b3?"♭3":"♭5"):rl);
+    const col=isBlue?"#E4785C":DEG_COLOR(rl);
+    addDot(el,geo,st,f,lbl,col,isBlue||rl==="R",false,()=>{try{pluck(m,ctx().currentTime);}catch(e){}});
+  }
+  let html="<tr><th>Blue note</th><th>Nota</th><th>Sobre este acorde es</th><th>Qué hacer con ella</th></tr>";
+  [["♭3 de la tonalidad",b3],["♭5 de la tonalidad",b5]].forEach(([n,pc])=>{
+    const fn=BLUE_FN[(pc-r+12)%12];
+    html+=`<tr><td>${n}</td><td><b>${nmS(pc)}</b></td><td>${fn[0]}</td><td class="muted">${fn[1]}</td></tr>`;
+  });
+  document.getElementById("blueTable").innerHTML=html;
+  document.getElementById("blueInfo").textContent=`Tonalidad de ${nmS(t)}: ♭3 = ${nmS(b3)}, ♭5 = ${nmS(b5)}, 3ª mayor = ${nmS((t+4)%12)}. El acorde (${nmS(r)}7) lleva ${nmS((r+4)%12)} como 3ª. Prueba a tocar ${nmS(b3)} y subir a ${nmS((t+4)%12)}: es el bend clásico.`;
+  const btn=document.getElementById("btnBluePlay");
+  btn.textContent=`▶ Acorde + ${nmS(b3)} → ${nmS((t+4)%12)}`;
+  btn.onclick=()=>{
+    const near=pc=>60+((pc-60)%12+12)%12;
+    try{
+      strum(chordMidis(r,tplByQ("7")),.03);
+      const c0=ctx().currentTime+1.1;
+      pluck(near(b3),c0,.5);pluck(near(b3)+1,c0+.65,.8);
+    }catch(e){console.warn("Audio no disponible:",e);}
+  };
+}
 function renderPentChord(){
   const sc=document.getElementById("selPentChord");sc.innerHTML="";
   Object.keys(PENT_CHORD).forEach(k=>sc.add(new Option(PENT_CHORD[k].n,k)));sc.value=pentChordKind;
@@ -4444,7 +4518,7 @@ document.addEventListener("click",e=>{
    Se lee de los puntos que ya hay dibujados en cada mástil (no hace falta tocar cada pantalla): se redibuja solo
    cuando cambia el mástil. Con pocas notas muestra las alturas reales de la digitación; si hay muchas (todas las
    posiciones, una progresión...) marca las notas en dos octavas, sin importar en cuál suenen. */
-const PIANO_BOARDS=["fbHarm","fbSev","fbQuart","fbTriads","fbPair","fbCycle","fbArp","fbArpF","fbFinder","fbProg","fbPower","fbBlues","fbCof"];
+const PIANO_BOARDS=["fbHarm","fbSev","fbQuart","fbTriads","fbPair","fbCycle","fbArp","fbArpF","fbFinder","fbProg","fbPower","fbBlues","fbBlue","fbCof"];
 const PIANO_WHITE=[0,2,4,5,7,9,11];
 function pianoSVG(keys,lo,hi){
   const KW=24,KH=84,BW=15,BH=52;
