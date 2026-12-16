@@ -3182,7 +3182,21 @@ const PHRASES=[
  {k:"qa",n:"Pregunta y respuesta",on:"Sobre el I7 (4+4 compases)",story:"La pregunta sube por la pentatónica y se queda colgada en la 5ª (tensión). La respuesta baja y se resuelve en la tónica con un pequeño bend de la ♭3.",
   ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:7,t:"v",d:3},{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"b",amt:1,d:2},{o:0,t:"v",d:4}]},
  {k:"dulce",n:"Color dulce (♭3 y 3ª juntas)",on:"Sobre el I7, estilo rock and roll",story:"Mezclas la ♭3 y la 3ª mayor con hammer-ons seguidos (0, 2, ♭3, 3ª), que es el sonido de los pioneros del rock and roll, y bajas.",
-  ev:[{o:0,t:"p",d:1},{o:2,t:"h",d:1},{o:3,t:"h",d:1},{o:4,t:"h",d:1},{o:7,t:"p",d:1},{o:9,t:"p",d:2},{o:7,t:"l",d:1},{o:4,t:"p",d:1},{o:0,t:"v",d:3}]}
+  ev:[{o:0,t:"p",d:1},{o:2,t:"h",d:1},{o:3,t:"h",d:1},{o:4,t:"h",d:1},{o:7,t:"p",d:1},{o:9,t:"p",d:2},{o:7,t:"l",d:1},{o:4,t:"p",d:1},{o:0,t:"v",d:3}]},
+ {k:"ivgrito",ch:5,n:"IV7 · El grito del IV (♭3 del IV → 3ª)",on:"Sobre el IV7 (compases 5–6 y 10)",story:"Es el mismo bend del I, pero medido desde el acorde nuevo: doblas la ♭3 del IV hasta su 3ª mayor, y bajas a la fundamental y la ♭7 del IV, que son sus notas de descanso.",
+  ev:[{o:8,t:"b",amt:1,d:2},{o:5,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"v",d:4}]},
+ {k:"iv7",ch:5,n:"IV7 · Arpegio del acorde con ♭7",on:"Sobre el IV7",story:"Al cambiar al IV, lo más claro es marcar el acorde: arpegio ascendente de fundamental, 3ª, 5ª y ♭7 del IV, y bajada hasta la fundamental. Aquí la ♭3 de la tonalidad es la ♭7 del acorde: nota de descanso.",
+  ev:[{o:5,t:"p",d:1},{o:9,t:"p",d:1},{o:12,t:"p",d:1},{o:15,t:"p",d:2},{o:12,t:"p",d:1},{o:9,t:"p",d:1},{o:5,t:"v",d:3}]},
+ {k:"iv2i",ch:5,n:"IV7 · Bajada cromática del IV al I",on:"Final del IV (compás 6) hacia el I",story:"Notas de paso cromáticas: bajas desde la 3ª del IV hasta la 3ª del I por semitonos. Los tiempos fuertes son la 3ª del IV (primera nota) y la 3ª del I (última), y las de en medio van de paso.",
+  ev:[{o:9,t:"p",d:2},{o:8,t:"p",d:1},{o:7,t:"p",d:1},{o:6,t:"p",d:1},{o:5,t:"p",d:1},{o:4,t:"p",d:2},{o:0,t:"v",d:4}]},
+ {k:"vwalk",ch:7,n:"V7 · Bajada del V al I (turnaround)",on:"Sobre el V7 (compás 9) o el turnaround final",story:"El clásico de los finales de blues: de la 3ª del V (la sensible) bajas por la escala hasta la 3ª del I y cierras en la tónica. Es una de las frases más reconocibles del género.",
+  ev:[{o:11,t:"p",d:1},{o:10,t:"p",d:1},{o:9,t:"p",d:1},{o:7,t:"p",d:1},{o:4,t:"p",d:2},{o:0,t:"v",d:4}]},
+ {k:"valt",ch:7,n:"V7 · Tensiones del dominante (♭13 y ♭9)",on:"Sobre el V7",story:"Aquí la ♭3 de la tonalidad es la ♭13 del V7 y la ♭6 es su ♭9: tensiones que resuelven bajando medio tono a la 5ª y a la fundamental del V. Después subes a la 3ª del V, que es la sensible, hacia la tónica.",
+  ev:[{o:3,t:"p",d:1},{o:2,t:"p",d:2},{o:8,t:"p",d:1},{o:7,t:"p",d:2},{o:11,t:"p",d:1},{o:12,t:"v",d:4}]},
+ {k:"varp",ch:7,n:"V7 · Arpegio del dominante",on:"Sobre el V7",story:"Marcas el acorde del V con su arpegio (fundamental, 3ª, 5ª y ♭7) subiendo y bajando. La ♭7 del V es la 4ª de la tonalidad.",
+  ev:[{o:7,t:"p",d:1},{o:11,t:"p",d:1},{o:14,t:"p",d:1},{o:17,t:"p",d:2},{o:14,t:"p",d:1},{o:11,t:"p",d:1},{o:7,t:"v",d:3}]},
+ {k:"vhang",ch:7,n:"V7 · Final colgado en la 5ª",on:"Último compás del blues (V7), para volver a empezar",story:"Subes por la pentatónica con la ♭5 de paso y te quedas sostenido en la 5ª, que es la fundamental del V: el oyente espera que el blues vuelva al I.",
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:6,t:"p",d:1},{o:7,t:"v",d:4}]}
 ];
 let phraseK="grito",phraseZone=1;
 const PH_DEG=["fund.","♭2","2ª","♭3","3ª","4ª","♭5","5ª","♭6","6ª","♭7","7ª"];
@@ -3232,10 +3246,14 @@ function renderPhrases(){
   }
   lines.push("");lines.push("(h) hammer-on  (p) pull-off  (b9) bend hasta sonar como el 9  (~) vibrato");
   tab.textContent=lines.join("\n");
-  info.textContent=`${ph.on}. ${ph.story} Notas: ${ph.ev.map(e=>nmS((root%12+e.o+120)%12)+" ("+PH_DEG[((e.o%12)+12)%12]+")").join(" · ")}.`;
+  const chOff=ph.ch||0,chRoot=(root%12+chOff)%12,chName=fullChordName(chRoot,tplByQ("7"));
+  const INT_N=["fund.","♭9","9ª","♯9","3ª","11ª","♯11","5ª","♭13","13ª","♭7","7ª mayor"];
+  info.textContent=`${ph.on} (${chName}). ${ph.story} Notas: ${ph.ev.map(e=>nmS((root%12+e.o+120)%12)+" ("+PH_DEG[((e.o%12)+12)%12]+")").join(" · ")}.`+
+    (chOff?` Respecto a ${chName}: ${ph.ev.map(e=>nmS((root%12+e.o+120)%12)+" = "+INT_N[(((root%12+e.o)-chRoot)%12+12)%12]).join(" · ")}.`:"");
   document.getElementById("btnPhrasePlay").onclick=()=>{
     try{
-      const now=ctx().currentTime,u=.27;let t=0;
+      const now=ctx().currentTime+1.1,u=.27;let t=0;
+      strum(chordMidis((root%12+(ph.ch||0))%12,tplByQ("7")),.03);
       place.forEach((x,i)=>{const e=ph.ev[i],dur=e.d*u,tc=tech[i];
         pluckExpressive(x.m,now+t,dur*.95,tc==="p"?"pick":tc==="l"?"pull":tc==="h"?"hammer":tc==="b"?"bend":"vibrato",e.amt||1);t+=dur;});
     }catch(err){console.warn("Audio no disponible:",err);}
