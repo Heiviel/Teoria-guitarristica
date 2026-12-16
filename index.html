@@ -729,6 +729,28 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p class="hint" id="bendInfo"></p>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">🎯 Notas de paso: notas ajenas al acorde</h3>
+      <p style="font-size:13px">Una <b>nota de paso</b> (en sentido amplio) es una nota que no es del acorde y se usa para unir o adornar las que sí lo son. La regla que lo ordena todo: <b>las notas del acorde van en tiempo fuerte y las ajenas en tiempo débil</b> (con corcheas: 1ª, 3ª, 5ª… fuertes; 2ª, 4ª… débiles). La excepción es la <b>apoyatura</b>, que cae a propósito en tiempo fuerte y resuelve después. Elige el acorde (de la escala o modo que tengas seleccionado), el salto entre notas del acorde y el tipo de figura.</p>
+      <div class="controls">
+        <select id="selNpDeg"></select>
+        <select id="selNpPair"></select>
+        <select id="selNpType"></select>
+        <select id="selNpDir"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select>
+        <button class="btn-gold" id="btnNpPlay">▶ Oír la figura</button>
+      </div>
+      <div id="npChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
+      <div class="fb-scroll"><div class="fretboard" id="fbNp"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>fundamental</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>3ª</span>
+        <span><span class="sw" style="background:#E4C766"></span>5ª</span>
+        <span><span class="sw" style="background:#9C6FB8"></span>7ª</span>
+        <span><span class="sw" style="background:#E4785C;border:2px solid #fff"></span>nota ajena al acorde</span>
+      </div>
+      <pre id="npTab" style="font-family:monospace;font-size:12px;color:var(--teal-soft);background:var(--surface2);padding:10px 14px;border-radius:8px;line-height:1.6;white-space:pre;overflow-x:auto"></pre>
+      <p class="hint" id="npInfo"></p>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">📂 Licks guardados</h3>
       <p class="muted" style="font-size:13px">Se guardan en este navegador (no se suben a ningún sitio). Al abrir uno, se reconstruyen tónica, instrumento y escala, y suena igual que cuando lo generaste.</p>
       <div id="savedLicksList"></div>
@@ -2964,6 +2986,133 @@ function renderBendLab(){
     }catch(e){console.warn("Audio no disponible:",e);}
   };
 }
+/* ---- Notas de paso, bordaduras, apoyaturas y escapadas sobre un acorde de 7ª de la escala ---- */
+let npDeg=0,npPair=0,npType="pasoD",npDir="asc";
+const NP_PAIRS=["fundamental → 3ª","3ª → 5ª","5ª → 7ª","7ª → fundamental (8ª)"];
+const NP_TYPES=[
+ {k:"pasoD",n:"Nota de paso diatónica",tip:"Une dos notas del acorde por grado conjunto, con una nota de la escala en medio y en tiempo débil."},
+ {k:"pasoC",n:"Nota de paso cromática",tip:"Rellena con un semitono el hueco de un tono entre dos notas del acorde (típico de la ♭7 a la fundamental en un dominante: es la idea de la escala bebop)."},
+ {k:"bordSup",n:"Bordadura superior",tip:"Sales de una nota del acorde, subes un grado de la escala y vuelves a ella."},
+ {k:"bordInf",n:"Bordadura inferior (diatónica)",tip:"Igual, pero por debajo, con una nota de la escala."},
+ {k:"bordInfC",n:"Bordadura inferior cromática",tip:"Igual, pero medio tono por debajo: suena más «jazzera» y tensa."},
+ {k:"apoy",n:"Apoyatura",tip:"La nota ajena cae en tiempo FUERTE, un grado por encima de la nota del acorde, y resuelve bajando. Es la excepción a la regla: la tensión está en que sea fuerte."},
+ {k:"escap",n:"Escapada",tip:"Llegas a la nota ajena por grado conjunto y la dejas por salto en sentido contrario, hacia una nota del acorde."},
+ {k:"esc8",n:"Escala de 8 notas desde la fundamental (ejercicio)",tip:"Subiendo desde la fundamental, las notas del acorde (1, 3, 5, 7) caen en 1ª, 3ª, 5ª y 7ª corchea: todas en tiempo fuerte. Por eso funciona sin tocar nada. Bajando desde la fundamental la ♭7 cae en tiempo débil, y por eso el bebop añade una cromática."}
+];
+function npLadder(){ // midi de cada grado de la escala, a lo largo de varias octavas
+  const st=steps();
+  return i=>{const o=Math.floor(i/7),k=((i%7)+7)%7;return 12*o+st[k];};
+}
+/* Reparte una secuencia de alturas por el mástil con el menor movimiento posible (Viterbi sencillo) */
+function npPlace(midis){
+  const cands=midis.map(m0=>{
+    let m=m0,c=[];
+    for(let tries=0;tries<4&&!c.length;tries++){
+      for(const mm of [m0+12*tries,m0-12*tries])
+        for(let s=0;s<OPEN.length;s++){const f=mm-OPEN[s];if(f>=0&&f<=FRETS&&!c.some(x=>x.s===s))c.push({s,f,m:mm});}
+    }
+    return c;
+  });
+  if(cands.some(c=>!c.length))return null;
+  const cost=(a,b)=>Math.abs(a.f-b.f)+0.6*Math.abs(a.s-b.s);
+  const best=cands.map(c=>c.map(()=>({c:0,p:-1})));
+  cands[0].forEach((x,i)=>{best[0][i]={c:(x.f===0?.5:0)+(x.f>12?.3:0),p:-1};});
+  for(let i=1;i<cands.length;i++)cands[i].forEach((x,j)=>{
+    let bc=1e9,bp=-1;
+    cands[i-1].forEach((y,k)=>{const v=best[i-1][k].c+cost(y,x);if(v<bc){bc=v;bp=k;}});
+    best[i][j]={c:bc+(x.f===0?.5:0)+(x.f>12?.3:0),p:bp};
+  });
+  let j=best[best.length-1].reduce((b,x,i)=>x.c<best[best.length-1][b].c?i:b,0);
+  const out=[];
+  for(let i=cands.length-1;i>=0;i--){out.unshift(cands[i][j]);j=best[i][j].p;}
+  return out;
+}
+function npFigure(){
+  const lad=npLadder(),d=npDeg,p=npPair,st=steps();
+  const rootMidi=(()=>{const pc=(root+st[d])%12;return 55+((pc-55)%12+12)%12;})()-lad(d); // el grado d suena entre Sol3 y Fa♯4
+  const M=i=>rootMidi+lad(i);
+  const tonesIdx=[d,d+2,d+4,d+6];
+  const A=tonesIdx[p],B=p<3?A+2:d+7;
+  const chordPcs=new Set(tonesIdx.map(i=>M(i)%12));
+  const desc=npDir==="desc";
+  let notes=null,why="";
+  switch(npType){
+   case "pasoD": notes=[M(A),M(A+1),M(B)]; if(p===3)notes=[M(A),M(B)], why="Entre la 7ª y la fundamental no hay una nota de la escala en medio (están a un grado): prueba con «cromática»."; break;
+   case "pasoC": {
+     const gap=M(B)-M(A);
+     if(gap===2)notes=[M(A),M(A)+1,M(B)];
+     else if(gap===3||gap===4)notes=[M(A),M(A+1),M(B)],why=`Entre estas dos notas hay ${gap} semitonos, no un tono: no cabe una sola cromática de paso. Te enseño la diatónica; las cromáticas encadenadas son el recurso de la escala bebop.`;
+     else notes=[M(A),M(B)],why="No hay hueco para una nota cromática (están a un semitono).";
+     break;}
+   case "bordSup": notes=[M(A),M(A+1),M(A)];break;
+   case "bordInf": notes=[M(A),M(A-1),M(A)];break;
+   case "bordInfC": notes=[M(A),M(A)-1,M(A)];break;
+   case "apoy": notes=[M(A),M(B+1),M(B)];break;
+   case "escap": notes=[M(A),M(A+1),M(p===0?A-1:A-2)];break; // salto en sentido contrario a la nota del acorde de debajo
+   case "esc8": notes=[0,1,2,3,4,5,6,7].map(i=>M(d+i));break;
+  }
+  if(desc&&["pasoD","pasoC"].includes(npType)||desc&&npType==="esc8")notes=notes.slice().reverse();
+  const beats=notes.map((_,i)=>(npType==="apoy"?(i===1?"F":"D"):(i%2===0?"F":"D"))); // F = tiempo fuerte, D = débil
+  const roleOf=m=>{const k=tonesIdx.findIndex(i=>M(i)%12===m%12);return k<0?null:["R","3","5","7"][k];};
+  return {notes,beats,roleOf,chordPcs,why,d,A,B};
+}
+function renderPassing(){
+  const sd=document.getElementById("selNpDeg");if(!sd)return;
+  const st=steps();
+  sd.innerHTML="";
+  for(let d=0;d<7;d++){
+    const iv=[0,2,4,6].map(k=>(st[(d+k)%7]-st[d]+12)%12);
+    const q=Object.keys(QINT).find(k=>QINT[k].join()===iv.join());
+    sd.add(new Option(`${ROM[d]} · ${q?fullChordName((root+st[d])%12,tplByQ(q)):nmS((root+st[d])%12)+" (7ª)"}`,d));
+  }
+  sd.value=npDeg;
+  const sp=document.getElementById("selNpPair");sp.innerHTML="";NP_PAIRS.forEach((n,i)=>sp.add(new Option(n,i)));sp.value=npPair;
+  const sy=document.getElementById("selNpType");sy.innerHTML="";NP_TYPES.forEach(t=>sy.add(new Option(t.n,t.k)));sy.value=npType;
+  document.getElementById("selNpDir").value=npDir;
+  sd.onchange=e=>{npDeg=+e.target.value;renderPassing();};
+  sp.onchange=e=>{npPair=+e.target.value;renderPassing();};
+  sy.onchange=e=>{npType=e.target.value;renderPassing();};
+  document.getElementById("selNpDir").onchange=e=>{npDir=e.target.value;renderPassing();};
+  const fig=npFigure(),T=NP_TYPES.find(t=>t.k===npType);
+  const place=npPlace(fig.notes);
+  const el=document.getElementById("fbNp"),geo=fbBase(el);
+  const COL={R:"#C9A227","3":"#4FA8A0","5":"#E4C766","7":"#9C6FB8"};
+  const chips=document.getElementById("npChips");chips.innerHTML="";
+  let strongOk=0,strongBad=0;
+  fig.notes.forEach((m,i)=>{
+    const rl=fig.roleOf(m),strong=fig.beats[i]==="F";
+    if(strong&&!rl)strongBad++;if(strong&&rl)strongOk++;
+    const chip=document.createElement("span");
+    chip.style.cssText=`padding:4px 9px;border-radius:14px;font-size:12px;border:1px solid ${rl?COL[rl]:"#E4785C"};background:${strong?"rgba(255,255,255,.08)":"transparent"};color:var(--ivory)`;
+    chip.innerHTML=`<b>${nmS(m%12)}</b> · ${strong?"fuerte":"débil"} · ${rl?{R:"fundamental","3":"3ª","5":"5ª","7":"7ª"}[rl]:"ajena"}`;
+    chips.appendChild(chip);
+  });
+  if(place){
+    const seen=new Map();
+    place.forEach((x,i)=>{const k=x.s+"_"+x.f;if(seen.has(k))return;seen.set(k,1);
+      const rl=fig.roleOf(x.m);
+      addDot(el,geo,x.s,x.f,showNames?nmS(x.m%12):String(i+1),rl?COL[rl]:"#E4785C",rl==="R",false,()=>{try{pluck(x.m,ctx().currentTime);}catch(e){}});});
+    const w=place.map(x=>String(x.f).length);
+    const lines=[];
+    for(let row=0;row<OPEN.length;row++){
+      const sIdx=OPEN.length-1-row;
+      let line=stringLabel(sIdx).padEnd(8," ")+"|";
+      place.forEach((x,ci)=>{line+="-"+(x.s===sIdx?x.f:"-".repeat(w[ci]));});
+      lines.push(line+"-|");
+    }
+    lines.push("");
+    lines.push("Tiempos: "+fig.beats.map(b=>b==="F"?"F":"d").join(" ")+"   (F = fuerte, d = débil)");
+    document.getElementById("npTab").textContent=lines.join("\n");
+  } else {
+    document.getElementById("npTab").textContent="Esta figura no cabe en el mástil de este instrumento.";
+  }
+  document.getElementById("npInfo").textContent=
+    `${T.tip} ${fig.why} `+(npType==="apoy"?"Aquí la nota ajena está en tiempo fuerte a propósito.":`En tiempo fuerte: ${strongOk} nota(s) del acorde${strongBad?` y ${strongBad} ajena(s), lo que suena a tensión`:", ninguna ajena: correcto"}.`);
+  document.getElementById("btnNpPlay").onclick=()=>{
+    try{const now=ctx().currentTime,gap=.34;fig.notes.forEach((m,i)=>pluck(m,now+i*gap,fig.beats[i]==="F"?.55:.3));}
+    catch(e){console.warn("Audio no disponible:",e);}
+  };
+}
 function renderLicksTab(){
   const ss=document.getElementById("selLickScale");
   if(!ss.options.length)LICK_SCALES.forEach(o=>ss.add(new Option(o.n,o.k)));
@@ -2981,6 +3130,7 @@ function renderLicksTab(){
   document.getElementById("selLickTempo").value=String(lickTempo);
   renderLick();
   renderBendLab();
+  renderPassing();
   renderSavedLicks();
 }
 /* ================= GUARDAR / ABRIR LICKS (localStorage: este archivo es tuyo, no un chat) ================= */
