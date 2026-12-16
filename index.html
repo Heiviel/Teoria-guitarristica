@@ -442,6 +442,12 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       </div>
       <p class="hint" id="harmDigInfo"></p>
     </div>
+    <div class="card">
+      <h3 style="margin-top:0">Armonizar una melodía con los acordes I, IV y V</h3>
+      <p style="font-size:13px">Armonizar es tocar la melodía y el acompañamiento a la vez: lo habitual es que la nota más aguda del acorde sea la melodía. Cada nota de la escala está en varias triadas de la armonización, así que puedes elegir. Con solo I, IV y V (los acordes más importantes de la tonalidad) cada nota tiene ya una opción. Si armonizas una voz intermedia, toca la nota de la melodía un instante antes que el resto del acorde para que se oiga.</p>
+      <div style="overflow-x:auto"><table id="harmMelTable"></table></div>
+      <p class="hint" id="harmMelInfo"></p>
+    </div>
   </section>
 
   <!-- ===================== ACORDES DE 7ª ===================== -->
@@ -539,6 +545,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       </div>
       <div class="controls">
         <select id="selTriadDisp" title="Disposición de las notas"></select>
+        <select id="selTriadDouble" title="Triada completa o dos de sus notas"></select>
         <select id="selStringSet"></select>
         <select id="selInversion"></select>
         <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px">
@@ -629,6 +636,29 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       </div>
       <p class="hint" id="arpHint"></p>
     </div>
+    <div class="card always-visible">
+      <h3 style="margin-top:0">Arpegios de 7ª según la cuerda de la fundamental</h3>
+      <p style="font-size:13px">Para cada tipo de acorde conviene conocer al menos una digitación con la fundamental en la 6ª, 5ª, 4ª y 3ª cuerda, una que se desarrolle hacia el grave y otra hacia el agudo. La fundamental es siempre la nota más grave y el arpegio cabe en 4 trastes. Usa la tónica de arriba. No son todas las posibilidades, solo las más habituales.</p>
+      <div class="controls">
+        <select id="selArpFType"></select>
+        <select id="selArpFStr"></select>
+        <select id="selArpFDir"></select>
+      </div>
+      <div class="controls">
+        <select id="selArpFTarget"></select>
+        <select id="selArpFApp"></select>
+      </div>
+      <div class="fb-scroll"><div class="fretboard" id="fbArpF"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>R</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>3ª / ♭3</span>
+        <span><span class="sw" style="background:#E4C766"></span>5ª / ♭5</span>
+        <span><span class="sw" style="background:#9C6FB8"></span>7ª / ♭7</span>
+        <span><span class="sw" style="background:#E4785C"></span>nota de aproximación</span>
+      </div>
+      <p class="hint" id="arpFInfo"></p>
+      <p class="hint">💡 <b>Notas guía</b>: la 3ª y la 7ª (o ♭3 y ♭7) definen el carácter del acorde. <b>Aproximación cromática</b>: antes de tocar una nota del arpegio, tocas otra a un semitono por debajo (inferior) o por encima (superior), sin reposar en ella. <b>Enclosure</b> (doble aproximación): una por encima y otra por debajo de la nota objetivo, en cualquier orden.</p>
+    </div>
     <div class="card">
       <h3 style="margin-top:0">Practicar sobre una progresión</h3>
       <p class="muted" style="font-size:13px">Recorre los arpegios de cada acorde según van cambiando — así se entrena tocar "sobre los cambios" en vez de quedarte en una sola escala fija.</p>
@@ -694,6 +724,8 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <div class="seg" id="segCagedQ">
           <button data-v="maj" class="on">Mayor</button>
           <button data-v="min">Menor</button>
+          <button data-v="dim">Disminuida</button>
+          <button data-v="aug">Aumentada</button>
         </div>
         <button class="btn-gold" id="btnPlayAllCaged">▶ Tocar las formas en orden</button>
       </div>
@@ -1034,11 +1066,13 @@ const PENT={
  pentm:{iv:[0,3,5,7,10],lbl:["1","♭3","4","5","♭7"],col:["#C9A227","#4FA8A0","#9C6FB8","#C1584B","#E4C766"]},
  blues:{iv:[0,3,5,6,7,10],lbl:["1","♭3","4","♭5","5","♭7"],col:["#C9A227","#4FA8A0","#9C6FB8","#5A6480","#C1584B","#E4C766"]},
  dimTS:{iv:[0,2,3,5,6,8,9,11],lbl:["1","2","♭3","4","♭5","♯5","6","7"],col:["#C9A227","#7BC8C1","#4FA8A0","#9C6FB8","#C1584B","#E4C766","#5A6480","#D46FB5"]},
- dimST:{iv:[0,1,3,4,6,7,9,10],lbl:["1","♭2","♭3","3","♭5","5","6","♭7"],col:["#C9A227","#7BC8C1","#4FA8A0","#9C6FB8","#C1584B","#E4C766","#5A6480","#D46FB5"]}
+ dimST:{iv:[0,1,3,4,6,7,9,10],lbl:["1","♭2","♭3","3","♭5","5","6","♭7"],col:["#C9A227","#7BC8C1","#4FA8A0","#9C6FB8","#C1584B","#E4C766","#5A6480","#D46FB5"]},
+ bebopD:{iv:[0,2,4,5,7,9,10,11],lbl:["1","2","3","4","5","6","♭7","7"],col:["#C9A227","#7BC8C1","#4FA8A0","#9C6FB8","#C1584B","#E4C766","#5A6480","#D46FB5"]}
 };
 const SCALE_NOTES={
  dimTS:"Escala simétrica (tono–semitono, 8 notas): se repite cada 3 trastes, así que cualquiera de sus notas R, ♭3, ♭5 y 6 puede hacer de tónica. Encaja sobre acordes disminuidos.",
- dimST:"Escala simétrica (semitono–tono, 8 notas): también se repite cada 3 trastes. Es la clásica para dar tensión sobre acordes dominantes (7♭9, 7♯9, 7♭5...)."
+ dimST:"Escala simétrica (semitono–tono, 8 notas): también se repite cada 3 trastes. Es la clásica para dar tensión sobre acordes dominantes (7♭9, 7♯9, 7♭5...).",
+ bebopD:"Mixolidia bebop (8 notas): la mixolidia con la 7ª mayor añadida de paso entre la ♭7 y la tónica. Con 8 notas, al tocarla de corcheas las notas del acorde (1, 3, 5, ♭7) caen siempre en los tiempos fuertes. Se usa sobre acordes dominantes."
 };
 const ROM=["I","II","III","IV","V","VI","VII"];
 /* Instrumentos: solo cambia la afinación (nº de cuerdas y notas al aire). El resto del motor
@@ -1154,6 +1188,14 @@ const CAGED_SHAPES_MIN=[
  {letter:"A",natural:9,frets:[null,0,2,2,1,0],roles:[null,"R","5","R","3","5"]},
  {letter:"D",natural:2,frets:[null,null,0,2,3,1],roles:[null,null,"R","5","R","3"]}
 ];
+/* Aumentada = la mayor con la 5ª subida un traste; disminuida = la menor con la 5ª bajada un traste (si la 5ª era una
+   cuerda al aire no se puede bajar: esa cuerda se silencia). Salen las formas conocidas: Do+ x32110, La+ x03221, Sol+ 321003,
+   Mi+ 032110, Re+ xx0332 y La° x012 1x, Re° xx0131, Mi° 012 0x0. */
+const CAGED_SHAPES_AUG=CAGED_SHAPES.map(sh=>({letter:sh.letter,natural:sh.natural,frets:sh.frets.map((f,i)=>f===null?null:f+(sh.roles[i]==="5"?1:0)),roles:sh.roles.map(r=>r==="5"?"♯5":r)}));
+const CAGED_SHAPES_DIM=CAGED_SHAPES_MIN.map(sh=>{
+  const frets=sh.frets.map((f,i)=>f===null?null:sh.roles[i]==="5"?(f-1<0?null:f-1):f);
+  return {letter:sh.letter,natural:sh.natural,frets,roles:sh.roles.map((r,i)=>frets[i]===null?null:r==="5"?"♭5":r==="3"?"♭3":r)};
+});
 function cagedShapeAt(shape,rootIndex){
   const nat=((shape.natural+(tuningShift()||0))%12+12)%12;   // con una bajada uniforme la misma forma suena otra nota
   const shift=(rootIndex-nat+12)%12;
@@ -1303,7 +1345,11 @@ function shapeFor(deg,setI,invI){return shapeForPcs(triadPCs(deg),setI,invI);}
 /* Disposición de la triada: cerrada (3 cuerdas seguidas, dentro de una octava) o abierta (drop 2 / drop 3).
    El "bajo" define la inversión en las tres. Las abiertas saltan cuerdas: drop 2 deja una cuerda libre entre
    el bajo y la 2ª nota (6-4-3, 5-3-2, 4-2-1); drop 3 deja dos (6-3-2, 5-2-1). */
-let triadDisp="closed",trOpenSet=0;
+let triadDisp="closed",trOpenSet=0,triadDouble="all";
+/* Double stops: dos notas de la triada (terceras, cuartas, quintas o sextas según cuáles queden). */
+const DOUBLE_NAME={all:"Triada completa (3 notas)",low:"Double stop: las 2 notas graves",high:"Double stop: las 2 notas agudas",outer:"Double stop: sin la voz central"};
+const DOUBLE_KEEP={all:[0,1,2],low:[0,1],high:[1,2],outer:[0,2]};
+function ivNameSemis(n){n=((n%12)+12)%12;return {1:"2ª menor",2:"2ª mayor",3:"3ª menor",4:"3ª mayor",5:"4ª justa",6:"tritono",7:"5ª justa",8:"6ª menor",9:"6ª mayor",10:"7ª menor",11:"7ª mayor",0:"octava"}[n];}
 const DISP_NAME={closed:"Cerrada (3 cuerdas seguidas)",drop2:"Abierta · drop 2",drop3:"Abierta · drop 3"};
 const DISP_ORD={closed:[[0,1,2],[1,2,0],[2,0,1]],drop3:[[0,1,2],[1,2,0],[2,0,1]],drop2:[[0,2,1],[1,0,2],[2,1,0]]};
 function triadSets(disp){
@@ -1364,7 +1410,7 @@ function visibleScale(){
   const pcs=st.map(s=>(root+s)%12);
   if(scaleKind==="modo")return{pcs,labels:pcs.map((_,i)=>String(i+1)),colors:DEGCOLORS,name:modeName(),steps:st};
   const p=PENT[scaleKind];
-  const names={harmonic:"Menor armónica",melodic:"Menor melódica",pentM:"Pentatónica mayor",pentm:"Pentatónica menor",blues:"Blues",dimTS:"Disminuida (tono–semitono)",dimST:"Disminuida (semitono–tono)"};
+  const names={harmonic:"Menor armónica",melodic:"Menor melódica",pentM:"Pentatónica mayor",pentm:"Pentatónica menor",blues:"Blues",dimTS:"Disminuida (tono–semitono)",dimST:"Disminuida (semitono–tono)",bebopD:"Mixolidia bebop"};
   return {pcs,labels:p.lbl,colors:p.col,name:`${NN[root]} ${names[scaleKind]}`,steps:st};
 }
 /* Posiciones/cajas (5 por escala; 4 en las disminuidas). Cada una tiene 2 o 3 notas por cuerda y cabe en 4-5 trastes.
@@ -1986,7 +2032,22 @@ function renderCofHarmony(tonicPc,isMinor){
   });
 }
 /* ================= RENDER: ARMONIZACIÓN ================= */
+function renderHarmMelody(){
+  const t=document.getElementById("harmMelTable");if(!t)return;
+  const tri=[0,3,4].map(d=>({d,rom:romanFor(d),pcs:triadPCs(d)}));
+  const sc=scalePCs();
+  let html="<tr><th>Nota de la melodía</th><th>Grado</th><th>Triadas I, IV, V que la contienen</th></tr>";
+  const onlyOne=[];
+  sc.forEach((pc,i)=>{
+    const fits=tri.filter(x=>x.pcs.includes(pc));
+    const best=fits.length?fits.map(x=>`<b>${x.rom}</b> (${nmS(x.pcs[0])}${({maj:"",min:"m",dim:"dim",aug:"aug"})[triadQual(x.d)]})`).join(" · "):"ninguna: usa otro grado (p. ej. el que la contenga en la tabla de arriba)";
+    html+=`<tr><td style="color:${DEGCOLORS[i]}"><b>${nmS(pc)}</b></td><td>${i+1}</td><td>${best}</td></tr>`;
+  });
+  t.innerHTML=html;
+  document.getElementById("harmMelInfo").textContent="En una escala mayor: las notas 1, 3 y 5 se armonizan con el I, la 4 y la 6 con el IV, y la 2 y la 7 con el V. Para la 7ª (o la 2ª) también vale el II disminuido en lugar del V.";
+}
 function renderHarmony(){
+  renderHarmMelody();
   document.getElementById("harmModePill").textContent="Basado en el modo: "+modeName();
   const quals=ROM.map((_,i)=>triadQual(i));
   document.getElementById("harmFormula").textContent=quals.map(x=>x==="maj"?"M":x==="min"?"m":x==="dim"?"dim":"aug").join(" · ");
@@ -2295,6 +2356,7 @@ function renderTriads(){
   const sq=document.getElementById("selTriadQ");sq.innerHTML="";
   Object.keys(TRIAD_Q).forEach(k=>sq.add(new Option(TRIAD_Q[k].n,k)));sq.value=triadFreeQ;sq.hidden=!free;
   sq.onchange=e=>{triadFreeQ=e.target.value;renderTriads();};
+  const sdd=document.getElementById("selTriadDouble");sdd.innerHTML="";Object.keys(DOUBLE_NAME).forEach(k=>sdd.add(new Option(DOUBLE_NAME[k],k)));sdd.value=triadDouble;
   const sd=document.getElementById("selTriadDisp");sd.innerHTML="";Object.keys(DISP_NAME).forEach(k=>sd.add(new Option(DISP_NAME[k],k)));sd.value=triadDisp;
   const ss=document.getElementById("selStringSet");ss.innerHTML="";tSets.forEach((s,i)=>ss.add(new Option(s.l,i)));if(ssIdx>=SETS.length)ssIdx=0;if(trOpenSet>=tSets.length)trOpenSet=0;ss.value=triadDisp==="closed"?ssIdx:trOpenSet;
   const si=document.getElementById("selInversion");si.innerHTML="";INVS.forEach((v,i)=>si.add(new Option(v.n,i)));si.value=invIdx;
@@ -2323,12 +2385,17 @@ function renderTriads(){
   });
   const el=document.getElementById("fbTriads");const geo=fbBase(el);
   const roleColor={R:"#C9A227","3":"#4FA8A0","5":"#E4C766"};
-  const draw=sh=>{if(!sh)return;sh.strs.forEach((s,i)=>{const pc=(OPEN[s]+sh.frets[i])%12;const lbl=showNames?NN[pc].replace("#","♯"):sh.roles[i];addDot(el,geo,s,sh.frets[i],lbl,roleColor[sh.roles[i]],sh.roles[i]==="R",false,()=>pluck(OPEN[s]+sh.frets[i],ctx().currentTime));});};
+  const keep=DOUBLE_KEEP[triadDouble];
+  const draw=sh=>{if(!sh)return;sh.strs.forEach((s,i)=>{if(!keep.includes(i))return;const pc=(OPEN[s]+sh.frets[i])%12;const lbl=showNames?NN[pc].replace("#","♯"):sh.roles[i];addDot(el,geo,s,sh.frets[i],lbl,roleColor[sh.roles[i]],sh.roles[i]==="R",false,()=>pluck(OPEN[s]+sh.frets[i],ctx().currentTime));});};
   let info="";
   if(allInv){for(let v=0;v<3;v++)draw(shp(cur,v));info=`Las 3 inversiones de ${tName(cur)} en ${(tSets[tIdx]||{l:""}).l.toLowerCase()} — la misma triada recorre el mástil.`;}
   else{const sh=shp(cur,invIdx);draw(sh);
     info=sh?`${tName(cur)} · ${INVS[invIdx].n} · ${(tSets[tIdx]||{l:""}).l} · trastes ${sh.frets.join("-")} · bajo en ${INVS[invIdx].r[0]==="R"?"la fundamental":INVS[invIdx].r[0]==="3"?"la 3ª":"la 5ª"}.`
       :`${tName(cur)}: esta forma no cabe en una mano con ${(tSets[tIdx]||{l:"estas cuerdas"}).l.toLowerCase()} — prueba otras cuerdas u otra inversión.`;}
+  if(triadDouble!=="all"&&!allInv){
+    const sh=shp(cur,invIdx);
+    if(sh){const k=keep,m=k.map(i=>OPEN[sh.strs[i]]+sh.frets[i]);info+=` Double stop: ${ivNameSemis(m[1]-m[0])} entre ${nmS(m[0]%12)} y ${nmS(m[1]%12)}. Es una triada "aligerada": al tocar dos notas el oído completa la tercera.`;}
+  }
   if(scaleKind!=="modo"){
     const fit=triadsInScale().map(t=>NN[t.r]+TRIAD_Q[t.q].suf);
     info+=` En ${visibleScale().name} las triadas que caben enteras son: ${fit.length?fit.join(", "):"ninguna"}. Puedes ver cualquier otra igualmente: son triadas libres.`;
@@ -2523,6 +2590,71 @@ function renderArpeggios(){
     b.onclick=()=>playArpProgression(p);
     pr.appendChild(b);});
 }
+/* ---- Arpegios de 7ª con la fundamental en una cuerda dada (fundamental = nota más grave) ---- */
+const ARP_F_TYPES={
+  maj7:{n:"maj7 (1, 3, 5, 7)",iv:[0,4,7,11],r:["R","3","5","7"]},
+  "7":{n:"7 dominante (1, 3, 5, ♭7)",iv:[0,4,7,10],r:["R","3","5","♭7"]},
+  m7:{n:"m7 (1, ♭3, 5, ♭7)",iv:[0,3,7,10],r:["R","♭3","5","♭7"]},
+  m7b5:{n:"m7♭5 semidisminuido (1, ♭3, ♭5, ♭7)",iv:[0,3,6,10],r:["R","♭3","♭5","♭7"]}
+};
+let arpFType="7",arpFStr=0,arpFDir="low",arpFTarget=1,arpFApp="none";
+/* Ventana de 4 trastes [lo, lo+3] que contiene el traste f de la fundamental. dir "low": la ventana más baja en la
+   que caben las 4 notas (el arpegio se extiende hacia el grave); dir "high": la más alta (hacia el agudo). Se admiten
+   notas de otras cuerdas más graves que la fundamental en traste, pero nunca más graves en altura: la fundamental
+   es siempre la nota más grave. Devuelve null si ninguna ventana contiene las 4 notas del acorde. */
+function arpFingeringAt(rootPc,type,s,f,lo){
+  const T=ARP_F_TYPES[type],hi=lo+3,rootMidi=OPEN[s]+f,notes=[];
+  for(let t=s;t<OPEN.length;t++)for(let x=Math.max(lo,0);x<=hi&&x<=FRETS;x++){
+    if(t===s&&x<f)continue;
+    const m=OPEN[t]+x;if(m<rootMidi)continue;
+    const k=T.iv.indexOf(((m-rootPc)%12+12)%12);
+    if(k>=0)notes.push({s:t,f:x,role:T.r[k],k});
+  }
+  if(new Set(notes.map(n=>n.k)).size<4)return null;
+  return {notes,f,lo,hi,rootPc};
+}
+function arpFingering(rootPc,type,s,dir){
+  let f=((rootPc-OPEN[s])%12+12)%12;
+  if(dir==="low"){while(f<3)f+=12;}else if(f===0)f=12;
+  if(f>FRETS)return null;
+  const los=[];for(let lo=f-3;lo<=f;lo++)if(lo>=0)los.push(lo);
+  if(dir==="high")los.reverse();
+  for(const lo of los){const r=arpFingeringAt(rootPc,type,s,f,lo);if(r)return r;}
+  return null;
+}
+function renderArpFing(){
+  const el=document.getElementById("fbArpF");if(!el)return;
+  const st=document.getElementById("selArpFType"),ss=document.getElementById("selArpFStr"),sd=document.getElementById("selArpFDir"),sg=document.getElementById("selArpFTarget"),sa=document.getElementById("selArpFApp");
+  st.innerHTML="";Object.keys(ARP_F_TYPES).forEach(k=>st.add(new Option(nmS(root%12)+" "+ARP_F_TYPES[k].n,k)));st.value=arpFType;
+  ss.innerHTML="";for(let s=0;s<Math.min(4,OPEN.length);s++)ss.add(new Option(`Fundamental en la ${OPEN.length-s}ª cuerda`,s));if(arpFStr>=ss.options.length)arpFStr=0;ss.value=arpFStr;
+  sd.innerHTML="";sd.add(new Option("Hacia el grave","low"));sd.add(new Option("Hacia el agudo","high"));sd.value=arpFDir;
+  const T=ARP_F_TYPES[arpFType];
+  sg.innerHTML="";sg.add(new Option("Nota objetivo: ninguna","-1"));T.r.forEach((r,i)=>sg.add(new Option("Nota objetivo: "+r+(i===1||i===3?" (nota guía)":""),i)));sg.value=arpFTarget<0?"-1":arpFTarget;
+  sa.innerHTML="";[["none","Sin aproximación"],["below","Cromática inferior (½ tono por debajo)"],["above","Cromática superior (½ tono por encima)"],["enc","Enclosure (arriba y abajo)"]].forEach(([k,l])=>sa.add(new Option(l,k)));sa.value=arpFApp;
+  st.onchange=e=>{arpFType=e.target.value;renderArpFing();};
+  ss.onchange=e=>{arpFStr=+e.target.value;renderArpFing();};
+  sd.onchange=e=>{arpFDir=e.target.value;renderArpFing();};
+  sg.onchange=e=>{arpFTarget=+e.target.value;renderArpFing();};
+  sa.onchange=e=>{arpFApp=e.target.value;renderArpFing();};
+  let fg=arpFingering(root%12,arpFType,arpFStr,arpFDir),fallback=false;
+  if(!fg&&arpFDir==="low"){fg=arpFingering(root%12,arpFType,arpFStr,"high");fallback=!!fg;}
+  const geo=fbBase(el);
+  const col=r=>r==="R"?"#C9A227":(r==="3"||r==="♭3")?"#4FA8A0":(r==="5"||r==="♭5")?"#E4C766":"#9C6FB8";
+  const info=document.getElementById("arpFInfo");
+  if(!fg){info.textContent="Con estas cuerdas no cabe el arpegio completo en 4 trastes; prueba otra cuerda o la otra dirección.";return;}
+  fg.notes.forEach(n=>addDot(el,geo,n.s,n.f,showNames?nmS((OPEN[n.s]+n.f)%12):n.role,col(n.role),n.role==="R"&&n.s===arpFStr,false,()=>{try{pluck(OPEN[n.s]+n.f,ctx().currentTime);}catch(e){}}));
+  let txt=(fallback?"Con la fundamental en esta cuerda no cabe hacia el grave (se acaban las cuerdas): se muestra la digitación hacia el agudo. ":"")+`${nmS(root%12)}${ARP_F_TYPES[arpFType].n.split(" ")[0]} · fundamental en el traste ${fg.f} de la ${OPEN.length-arpFStr}ª cuerda · trastes ${Math.min(...fg.notes.map(n=>n.f))}–${Math.max(...fg.notes.map(n=>n.f))} · notas: ${[...new Set(fg.notes.map(n=>nmS((OPEN[n.s]+n.f)%12)))].join(" - ")}.`;
+  if(arpFTarget>=0&&arpFApp!=="none"){
+    const tgt=fg.notes.find(n=>n.k===arpFTarget);
+    const pcT=(OPEN[tgt.s]+tgt.f)%12,below=(pcT+11)%12,above=(pcT+1)%12;
+    const mark=(x)=>{if(x!==undefined)addDot(el,geo,tgt.s,x,showNames?nmS((OPEN[tgt.s]+x)%12):"~","#E4785C",false,true,()=>{try{pluck(OPEN[tgt.s]+x,ctx().currentTime);}catch(e){}});};
+    const xb=tgt.f-1>=0?tgt.f-1:undefined,xa=tgt.f+1<=FRETS?tgt.f+1:undefined;
+    if(arpFApp==="below"){mark(xb);txt+=` Aproximación inferior a ${nmS(pcT)}: toca ${nmS(below)} (traste ${xb}) y resuelve en ${nmS(pcT)}.`;}
+    else if(arpFApp==="above"){mark(xa);txt+=` Aproximación superior a ${nmS(pcT)}: toca ${nmS(above)} (traste ${xa}) y resuelve en ${nmS(pcT)}.`;}
+    else {mark(xb);mark(xa);txt+=` Enclosure a ${nmS(pcT)}: ${nmS(above)} → ${nmS(below)} → ${nmS(pcT)} (desde arriba) o ${nmS(below)} → ${nmS(above)} → ${nmS(pcT)} (desde abajo). Las dos notas rodean el objetivo.`;}
+  }
+  info.textContent=txt;
+}
 function playArpProgression(p){
   const hint=document.getElementById("arpProgHint");
   p.d.forEach((deg,i)=>{
@@ -2541,6 +2673,7 @@ const LICK_SCALES=[
  {k:"blues",n:"Blues"},
  {k:"dimST",n:"Disminuida (semitono–tono)"},
  {k:"dimTS",n:"Disminuida (tono–semitono)"},
+ {k:"bebopD",n:"Mixolidia bebop"},
  {k:"modo",n:"Modo actual (7 notas)"}
 ];
 let lickScaleKind="pentm",lickPosSel="0",lickLen=12,lickTempo=220,lickSeq=[],lickWin=null,lickPattern="random",lickDir="up";
@@ -2804,14 +2937,14 @@ function detectBarreGroups(frets){
   return groups;
 }
 function cagedBoxHTML(sh){
-  const roleColor={R:"#C9A227","3":"#4FA8A0","5":"#E4C766"};
+  const roleColor={R:"#C9A227","3":"#4FA8A0","♭3":"#4FA8A0","5":"#E4C766","♭5":"#E4C766","♯5":"#E4C766"};
   const nonNull=sh.frets.filter(f=>f!==null);
   const win={start:Math.min(...nonNull),end:Math.max(...nonNull)};
   const rows=new Array(OPEN.length).fill(null);
   for(let sIdx=0;sIdx<6;sIdx++){
     const fret=sh.frets[sIdx],role=sh.roles[sIdx];
     if(fret===null)rows[sIdx]={muted:true};
-    else{const pc=(OPEN[sIdx]+fret)%12;rows[sIdx]={notes:[{fret,label:showNames?NN[pc].replace("#","♯"):role,color:roleColor[role],isRoot:role==="R"}]};}
+    else{const pc=(OPEN[sIdx]+fret)%12;rows[sIdx]={notes:[{fret,label:showNames?NN[pc].replace("#","♯"):(cagedQual==="min"&&role==="3"?"♭3":role),color:roleColor[role],isRoot:role==="R"}]};}
   }
   const barreGroups=detectBarreGroups(sh.frets);
   const indexBarre=barreGroups.find(g=>g.index);
@@ -3652,14 +3785,18 @@ function renderTunings(){
 }
 /* ================= RENDER: CAGED ================= */
 function renderCaged(){
-  const qualLabel=cagedQual==="min"?"menor":"Mayor";
+  const qualLabel={maj:"Mayor",min:"menor",dim:"disminuida",aug:"aumentada"}[cagedQual];
   document.getElementById("cagedTitle").textContent=`El sistema CAGED — acorde de ${NN[root]} ${qualLabel}`;
-  const source=cagedQual==="min"?CAGED_SHAPES_MIN:CAGED_SHAPES;
+  const source={maj:CAGED_SHAPES,min:CAGED_SHAPES_MIN,dim:CAGED_SHAPES_DIM,aug:CAGED_SHAPES_AUG}[cagedQual];
   const shapes=source.map(s=>cagedShapeAt(s,root)).sort((a,b)=>a.shift-b.shift);
   const wrap=document.getElementById("cagedGrid");
   wrap.innerHTML=shapes.map(cagedBoxHTML).join("");
   wrap.querySelectorAll(".mdot").forEach(d=>d.onclick=()=>pluck(OPEN[+d.dataset.s]+ +d.dataset.f,ctx().currentTime));
-  document.getElementById("cagedMinNote").textContent=cagedQual==="min"
+  document.getElementById("cagedMinNote").textContent=cagedQual==="dim"
+    ? "💡 Disminuida = menor con la 5ª bajada un traste (1 – ♭3 – ♭5). Solo salen las formas de Mi, La y Re, que son las menores con forma abierta; en cada una la cuerda cuya 5ª estaba al aire se silencia."
+    : cagedQual==="aug"
+    ? "💡 Aumentada = mayor con la 5ª subida un traste (1 – 3 – ♯5). Es simétrica: se repite cada 4 trastes, así que Do+, Mi+ y Sol♯+ tienen las mismas notas y se pueden tocar con la misma forma."
+    : cagedQual==="min"
     ? "💡 Solo Mi, La y Re tienen forma menor practicable en posición abierta. Do y Sol menor no aparecen: su 3ª mayor ya está en cuerda al aire, y bajarla a menor exigiría un traste negativo — por eso nadie las usa así."
     : "🎵 Cambia a \"Menor\" arriba para ver Mim, Lam y Rem (Do y Sol menor no tienen forma abierta practicable).";
   document.getElementById("btnPlayAllCaged").onclick=()=>{
@@ -4058,7 +4195,7 @@ function renderAll(){
   if(tab==="septimas")renderModoGated("septimas",renderSeventh,"Acordes de 7ª","Cada acorde de 4 notas sale de apilar terceras sobre un grado de la escala de 7 notas — igual que Armonización, necesita un modo.");
   if(tab==="cuartas")renderModoGated("cuartas",renderQuartal,"Acordes por cuartas","Se apilan notas de la escala saltando de 3 en 3 grados — necesita una escala de 7 notas para que el grado signifique algo.");
   if(tab==="triadas"){renderTriads();renderCycle();}
-  if(tab==="arpegios")renderModoGated("arpegios",renderArpeggios,"Arpegios","Los arpegios aquí son los de las triadas armonizadas grado a grado, igual que en Triadas.");
+  if(tab==="arpegios")renderModoGated("arpegios",renderArpeggios,"Arpegios","Los arpegios aquí son los de las triadas armonizadas grado a grado, igual que en Triadas.",renderArpFing);
   if(tab==="licks")renderLicksTab();
   if(tab==="caged")renderCondGated("caged",renderCaged,"CAGED",(INSTRUMENTS[instrumentKey].hasCaged?"Las 5 formas de acorde abierto (C-A-G-E-D) son acordes de guitarra en afinación estándar (o bajada por igual, como medio tono abajo). Con «"+tuningLabel(currentTuning())+"» las cuerdas ya no guardan esas distancias — elige una afinación estándar o bajada, arriba, para usar esta pestaña.":"Las 5 formas de acorde abierto (C-A-G-E-D) son una tradición específica de la guitarra de 6 cuerdas con afinación estándar. No existe un equivalente directo en "+INSTRUMENTS[instrumentKey].name.toLowerCase()+" — cambia a Guitarra arriba para usar esta pestaña."),()=>INSTRUMENTS[instrumentKey].hasCaged&&tuningShift()!==null,"instrument-gate");
   if(tab==="finder"){renderBuilder();renderFinder();renderDimSym();}
@@ -4126,7 +4263,10 @@ const og2=document.createElement("optgroup");og2.label="Pentatónicas y blues";
 sm.appendChild(og2);
 const og3=document.createElement("optgroup");og3.label="Escalas simétricas";
 [["dimTS","Disminuida (tono–semitono)"],["dimST","Disminuida (semitono–tono)"]].forEach(([k,l])=>{const o=document.createElement("option");o.value="pent-"+k;o.textContent=l;og3.appendChild(o);});
-sm.appendChild(og3);}
+sm.appendChild(og3);
+const og4=document.createElement("optgroup");og4.label="Jazz";
+[["bebopD","Mixolidia bebop (dominante)"]].forEach(([k,l])=>{const o=document.createElement("option");o.value="pent-"+k;o.textContent=l;og4.appendChild(o);});
+sm.appendChild(og4);}
 sm.onchange=e=>{const v=e.target.value;
   if(v.startsWith("mode-")){modeIdx=+v.slice(5);scaleKind="modo";}
   else{scaleKind=v.slice(5);}
@@ -4144,6 +4284,7 @@ document.getElementById("btnNamesGlobal").onclick=e=>{showNames=!showNames;e.tar
 document.getElementById("btnPlayScale").onclick=playCurrentScale;
 document.getElementById("selStringSet").onchange=e=>{if(triadDisp==="closed")ssIdx=+e.target.value;else trOpenSet=+e.target.value;renderTriads();};
 document.getElementById("selTriadDisp").onchange=e=>{triadDisp=e.target.value;trOpenSet=0;renderTriads();};
+document.getElementById("selTriadDouble").onchange=e=>{triadDouble=e.target.value;renderTriads();};
 document.getElementById("selSevSet").onchange=e=>{sevSetIdx=+e.target.value;renderSeventh();};
 document.getElementById("selSevInv").onchange=e=>{sevInvIdx=+e.target.value;renderSeventh();};
 document.getElementById("segSevMode").querySelectorAll("button").forEach(b=>b.onclick=()=>{
