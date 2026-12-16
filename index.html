@@ -454,6 +454,12 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p class="hint">💡 Pulsa una fila para escucharla.</p>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">Tensiones: qué notas añadir y cuáles evitar</h3>
+      <p style="font-size:13px">Las <b>tensiones</b> (9, 11, 13) son las notas de la escala que no forman parte del acorde: le dan color, tanto al acompañar como al solear. Regla práctica: una tensión que queda <b>un semitono por encima</b> de una nota del acorde choca con ella, así que es una <b>nota a evitar</b> (úsala solo de paso, sin apoyarte). Un tono o más por encima, es válida.</p>
+      <div style="overflow-x:auto"><table id="sevTensTable"></table></div>
+      <p class="hint" id="sevTensInfo"></p>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">Digitación en el mástil</h3>
       <div class="controls">
         <select id="selSevSet"></select>
@@ -532,6 +538,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <select id="selTriadQ" title="Calidad de la triada"></select>
       </div>
       <div class="controls">
+        <select id="selTriadDisp" title="Disposición de las notas"></select>
         <select id="selStringSet"></select>
         <select id="selInversion"></select>
         <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px">
@@ -546,6 +553,30 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <span><span class="sw" style="background:#E4C766"></span>5ª</span>
       </div>
       <p class="hint" id="triadInfo"></p>
+      <p class="hint">💡 <b>Cerrada</b>: las tres notas caben dentro de una octava (en guitarra, tres cuerdas seguidas). <b>Abierta</b>: abarcan más de una octava, saltándose una o dos cuerdas. <b>Drop 3</b> baja la nota más grave de la triada cerrada una octava (el bajo no cambia); <b>drop 2</b> baja la segunda voz empezando por arriba, así que cambia qué nota queda en el bajo. Suenan más amplias y se arpegian muy bien.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Pares de tríadas: los modos con solo dos triadas</h3>
+      <p style="font-size:13px">Dos tríadas bien elegidas suenan seis de las siete notas de un modo, incluida la nota característica, y evitan que lo que tocas "suene a escala". Elige un modo (la nota base es la tónica de arriba) y uno de los cuatro pares válidos. Cada nota lleva su grado respecto a la nota base.</p>
+      <div class="controls">
+        <select id="selPairMode"></select>
+        <select id="selPairIdx"></select>
+      </div>
+      <div class="fb-scroll"><div class="fretboard" id="fbPair"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>1ª tríada</span>
+        <span><span class="sw" style="background:#9C6FB8"></span>2ª tríada</span>
+      </div>
+      <p class="hint" id="pairInfo"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Superposición de tríadas (upper structures)</h3>
+      <p style="font-size:13px">Sobre un acorde que suena (o sobre el bajo) tocas otra tríada, más aguda, que sale de uno de sus grados. Juntas suenan como un acorde más rico, con la nota base como fundamental. Es una forma de sacar sonidos de 7ª, 9ª y tensiones con una sola forma de tríada que ya conoces.</p>
+      <div class="controls">
+        <select id="selSuperBase"></select>
+      </div>
+      <div style="overflow-x:auto"><table id="superTable"></table></div>
+      <p class="hint" id="superInfo"></p>
     </div>
     <div class="card always-visible">
       <h3 style="margin-top:0">Practicar: ciclo de cuartas</h3>
@@ -868,6 +899,13 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <span><span class="sw" style="background:#9C6FB8"></span>7ª</span>
       </div>
       <p class="hint" id="bluesTip"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">¿Qué pentatónica sobre cada acorde?</h3>
+      <p style="font-size:13px">Sobre un mismo acorde caben varias pentatónicas, cada una con su color. Cambia de una a otra cada pocos compases en vez de soltar toda la escala de golpe: presentas las notas poco a poco y el solo no suena monótono. La fundamental es la tónica de arriba.</p>
+      <div class="controls"><select id="selPentChord"></select></div>
+      <div style="overflow-x:auto"><table id="pentChordTable"></table></div>
+      <p class="hint" id="pentChordInfo"></p>
     </div>
   </section>
 
@@ -1215,13 +1253,13 @@ function findShapeN(strIdxs,pcsOrdered,spanMax,startBase){
    grave a agudo (salvo en afinaciones reentrantes) y no pueden pedir más de 4 dedos. El estiramiento de una
    forma depende solo de las cuerdas y del orden de las notas, no de dónde esté (se repite cada 12 trastes),
    así que si ese tipo de forma no cabe en una mano devuelve null en vez de inventarse algo imposible. */
-function comfyOk(strs,fr,noAsc){
+function comfyOk(strs,fr,noAsc,wide){
   const asc=!noAsc&&OPEN.every((o,i)=>i===0||o>OPEN[i-1]);
   const m=strs.map((s,i)=>OPEN[s]+fr[i]);
   const f=fr.filter(x=>x>0),minF=f.length?Math.min(...f):0,span=f.length?Math.max(...f)-minF:0;
-  return (!asc||m.every((x,i)=>i===0||x>m[i-1]))&&fingerCount(fr)<=4&&(span<=3||(span===4&&minF>=7));
+  return (!asc||m.every((x,i)=>i===0||x>m[i-1]))&&fingerCount(fr)<=4&&(span<=3||(span===4&&(minF>=7||wide)));
 }
-function findComfyShape(strs,order,noAsc){
+function findComfyShape(strs,order,noAsc,pred,wide){
   let best=null,b=0;const seen=new Set();
   while(b<=FRETS-4){
     const fr=findShapeN(strs,order,4,b);
@@ -1229,7 +1267,7 @@ function findComfyShape(strs,order,noAsc){
     const key=fr.join(",");
     if(!seen.has(key)){
       seen.add(key);
-      if(comfyOk(strs,fr,noAsc)){
+      if(comfyOk(strs,fr,noAsc,wide)&&(!pred||pred(fr))){
         const f=fr.filter(x=>x>0),minF=f.length?Math.min(...f):0,span=f.length?Math.max(...f)-minF:0;
         const score=(span>3?100:0)+minF;
         if(!best||score<best.score)best={fr,score};
@@ -1262,6 +1300,32 @@ function shapeForPcs(pcs,setI,invI){
   return fr?{strs:set.i,frets:fr,roles:inv.r}:null;
 }
 function shapeFor(deg,setI,invI){return shapeForPcs(triadPCs(deg),setI,invI);}
+/* Disposición de la triada: cerrada (3 cuerdas seguidas, dentro de una octava) o abierta (drop 2 / drop 3).
+   El "bajo" define la inversión en las tres. Las abiertas saltan cuerdas: drop 2 deja una cuerda libre entre
+   el bajo y la 2ª nota (6-4-3, 5-3-2, 4-2-1); drop 3 deja dos (6-3-2, 5-2-1). */
+let triadDisp="closed",trOpenSet=0;
+const DISP_NAME={closed:"Cerrada (3 cuerdas seguidas)",drop2:"Abierta · drop 2",drop3:"Abierta · drop 3"};
+const DISP_ORD={closed:[[0,1,2],[1,2,0],[2,0,1]],drop3:[[0,1,2],[1,2,0],[2,0,1]],drop2:[[0,2,1],[1,0,2],[2,1,0]]};
+function triadSets(disp){
+  if(disp==="closed")return SETS;
+  const off=disp==="drop2"?[0,2,3]:[0,3,4],out=[];
+  for(let i=0;i+off[2]<OPEN.length;i++){const ix=off.map(o=>i+o);out.push({i:ix,l:"Cuerdas "+ix.map(k=>OPEN.length-k).join("-")});}
+  return out;
+}
+/* m = alturas de grave a agudo. Drop 3: la 1ª nota queda más de una octava bajo la 2ª. Drop 2: las dos primeras
+   caben en una octava, las dos últimas también, y entre la grave y la aguda hay más de una octava. */
+function openTriadOK(disp,m){
+  const a=m[1]-m[0],b=m[2]-m[1],t=m[2]-m[0];
+  if(!(a>0&&b>0))return false;
+  return disp==="drop3"?(a>12&&t<24):(a<12&&b<12&&t>12);
+}
+function triadShapeDisp(pcs,disp,setI,invI){
+  if(disp==="closed")return shapeForPcs(pcs,setI,invI);
+  const set=triadSets(disp)[setI];if(!set)return null;
+  const ord=DISP_ORD[disp][invI];
+  const fr=findComfyShape(set.i,ord.map(k=>pcs[k]),false,f=>openTriadOK(disp,set.i.map((s,k)=>OPEN[s]+f[k])),true);
+  return fr?{strs:set.i,frets:fr,roles:ord.map(k=>["R","3","5"][k])}:null;
+}
 /* Pestaña Triadas: las triadas pueden salir de armonizar el modo activo (grados I–VII) o ser "libres"
    (cualquier fundamental + calidad), que es lo único posible con pentatónicas, blues y escalas simétricas. */
 const TRIAD_Q={maj:{n:"Mayor",suf:"",iv:[0,4,7]},min:{n:"Menor",suf:"m",iv:[0,3,7]},dim:{n:"Disminuida",suf:"dim",iv:[0,3,6]},aug:{n:"Aumentada",suf:"aug",iv:[0,4,8]}};
@@ -2037,8 +2101,39 @@ function renderSeventh(){
       : `Esta posición no cabe en una mano con ${set.l.toLowerCase()} (habría que estirar demasiado) — prueba otro juego de cuerdas o posición.`;
   }
 
+  renderTensions();
   const pr7=document.getElementById("sevProgRow");pr7.innerHTML="";
   PROGS7.forEach(p=>{const b=document.createElement("button");b.textContent="▶ "+p.n;b.onclick=()=>playProg7(p);pr7.appendChild(b);});
+}
+/* Tensiones de cada acorde de la armonización del modo activo (regla de "Improvisación para Muñones"):
+   9, 11 y 13 son las notas de la escala que no están en el acorde; si una queda un semitono por encima de una
+   nota del acorde es "a evitar". En un dominante, ♭9 y ♭13 se aceptan como color (vienen de otras escalas). */
+const TENSION_NAME={9:{1:"♭9",2:"9",3:"♯9"},11:{4:"♭11",5:"11",6:"♯11"},13:{8:"♭13",9:"13",10:"♯13"}};
+function tensionInfo(deg){
+  const st=steps(),r=st[deg%7],rel=o=>(st[(deg+o)%7]-r+12)%12;
+  const chord=[0,2,4,6].map(rel);
+  const isDom=chord[1]===4&&chord[3]===10;
+  const isMin3=chord[1]===3;
+  const out=[];
+  [[9,1],[11,3],[13,5]].forEach(([n,o])=>{
+    const x=rel(o),name=(TENSION_NAME[n]||{})[x]||`${n}(${x})`;
+    const clash=chord.some(c=>(x-c+12)%12===1);
+    let state=clash?"evitar":"ok",note="";
+    if(!clash&&n===13&&isMin3&&x===9){state="dudosa";note="forma un tritono con la ♭3 (suena bien solo en dórico)";}
+    out.push({name,state,note});
+  });
+  return {chord,isDom,tensions:out};
+}
+function renderTensions(){
+  const t=document.getElementById("sevTensTable");if(!t)return;
+  let html="<tr><th>Grado</th><th>Acorde</th><th>Válidas</th><th>Con cuidado</th><th>A evitar</th></tr>";
+  ROM.forEach((base,i)=>{
+    const pcs=seventhPCs(i),info=seventhInfo(i),ti=tensionInfo(i);
+    const ok=ti.tensions.filter(x=>x.state==="ok").map(x=>x.name),mid=ti.tensions.filter(x=>x.state==="dudosa").map(x=>x.name),bad=ti.tensions.filter(x=>x.state==="evitar").map(x=>x.name);
+    html+=`<tr><td style="font-family:'Fraunces',serif;font-size:16px;color:${DEGCOLORS[i]}">${seventhRoman(i)}</td><td><b>${seventhChordName(pcs[0],info.sym)}</b></td><td>${ok.join(", ")||"—"}</td><td>${mid.join(", ")||"—"}</td><td style="color:#C1584B">${bad.join(", ")||"—"}</td></tr>`;
+  });
+  t.innerHTML=html;
+  document.getElementById("sevTensInfo").textContent="Un acorde dominante resuelve y pide tensión: sobre él también se usan ♭9, ♯9, ♯11 y ♭13 aunque no salgan de este modo (de la menor armónica, la alterada...). En un m7, la 13 solo se considera válida en el modo dórico, por el tritono con la ♭3.";
 }
 /* ================= RENDER: ACORDES POR CUARTAS ================= */
 /* Intervalo real entre cuerdas consecutivas de una digitación concreta (no el orden abstracto 1-2-3,
@@ -2188,7 +2283,8 @@ function renderTriads(){
   const fRoot=triadFreeRoot===null?root:triadFreeRoot;
   const pcsOf=d=>free?freeTriadPcs(d):triadPCs(d); // d = grado (modo) o fundamental (libre)
   const tName=d=>{const p=pcsOf(d);return free?`${NN[p[0]]}${TRIAD_Q[triadFreeQ].suf}`:`${NN[p[0]]}${({maj:"",min:"m",dim:"dim",aug:"aug"})[triadQual(d)]}`;};
-  const shp=(d,v)=>shapeForPcs(pcsOf(d),ssIdx,v);
+  const tSets=triadSets(triadDisp),tIdx=triadDisp==="closed"?ssIdx:trOpenSet;
+  const shp=(d,v)=>triadShapeDisp(pcsOf(d),triadDisp,tIdx,v);
   const cur=free?fRoot:curDeg;
   document.getElementById("triadModePill").textContent=free?(scaleKind==="modo"?"Triada libre (fundamental + calidad a tu elección)":`Triada libre · escala activa: ${visibleScale().name}`):"Basado en el modo: "+modeName();
   const src=document.getElementById("selTriadSrc");src.innerHTML="";
@@ -2199,7 +2295,8 @@ function renderTriads(){
   const sq=document.getElementById("selTriadQ");sq.innerHTML="";
   Object.keys(TRIAD_Q).forEach(k=>sq.add(new Option(TRIAD_Q[k].n,k)));sq.value=triadFreeQ;sq.hidden=!free;
   sq.onchange=e=>{triadFreeQ=e.target.value;renderTriads();};
-  const ss=document.getElementById("selStringSet");ss.innerHTML="";SETS.forEach((s,i)=>ss.add(new Option(s.l,i)));if(ssIdx>=SETS.length)ssIdx=0;ss.value=ssIdx;
+  const sd=document.getElementById("selTriadDisp");sd.innerHTML="";Object.keys(DISP_NAME).forEach(k=>sd.add(new Option(DISP_NAME[k],k)));sd.value=triadDisp;
+  const ss=document.getElementById("selStringSet");ss.innerHTML="";tSets.forEach((s,i)=>ss.add(new Option(s.l,i)));if(ssIdx>=SETS.length)ssIdx=0;if(trOpenSet>=tSets.length)trOpenSet=0;ss.value=triadDisp==="closed"?ssIdx:trOpenSet;
   const si=document.getElementById("selInversion");si.innerHTML="";INVS.forEach((v,i)=>si.add(new Option(v.n,i)));si.value=invIdx;
   si.disabled=allInv;
   const g=document.getElementById("triadGrid");g.innerHTML="";
@@ -2228,14 +2325,89 @@ function renderTriads(){
   const roleColor={R:"#C9A227","3":"#4FA8A0","5":"#E4C766"};
   const draw=sh=>{if(!sh)return;sh.strs.forEach((s,i)=>{const pc=(OPEN[s]+sh.frets[i])%12;const lbl=showNames?NN[pc].replace("#","♯"):sh.roles[i];addDot(el,geo,s,sh.frets[i],lbl,roleColor[sh.roles[i]],sh.roles[i]==="R",false,()=>pluck(OPEN[s]+sh.frets[i],ctx().currentTime));});};
   let info="";
-  if(allInv){for(let v=0;v<3;v++)draw(shp(cur,v));info=`Las 3 inversiones de ${tName(cur)} en ${SETS[ssIdx].l.toLowerCase()} — la misma triada recorre el mástil.`;}
+  if(allInv){for(let v=0;v<3;v++)draw(shp(cur,v));info=`Las 3 inversiones de ${tName(cur)} en ${(tSets[tIdx]||{l:""}).l.toLowerCase()} — la misma triada recorre el mástil.`;}
   else{const sh=shp(cur,invIdx);draw(sh);
-    if(sh)info=`${tName(cur)} · ${INVS[invIdx].n} · trastes ${sh.frets.join("-")} · bajo en ${INVS[invIdx].r[0]==="R"?"la fundamental":INVS[invIdx].r[0]==="3"?"la 3ª":"la 5ª"}.`;}
+    info=sh?`${tName(cur)} · ${INVS[invIdx].n} · ${(tSets[tIdx]||{l:""}).l} · trastes ${sh.frets.join("-")} · bajo en ${INVS[invIdx].r[0]==="R"?"la fundamental":INVS[invIdx].r[0]==="3"?"la 3ª":"la 5ª"}.`
+      :`${tName(cur)}: esta forma no cabe en una mano con ${(tSets[tIdx]||{l:"estas cuerdas"}).l.toLowerCase()} — prueba otras cuerdas u otra inversión.`;}
   if(scaleKind!=="modo"){
     const fit=triadsInScale().map(t=>NN[t.r]+TRIAD_Q[t.q].suf);
     info+=` En ${visibleScale().name} las triadas que caben enteras son: ${fit.length?fit.join(", "):"ninguna"}. Puedes ver cualquier otra igualmente: son triadas libres.`;
   }
   document.getElementById("triadInfo").textContent=info;
+  renderPairs();renderSuper();
+}
+/* ---- Pares de tríadas (Tríadas para Muñones, cap. 4): dos tríadas contiguas de los grados 2-5 de la escala
+   mayor "madre" suenan seis notas del modo, con la característica. Madre = tónica menos el desplazamiento. ---- */
+const PAIR_MODES={dorico:{n:"Dórico",off:2},frigio:{n:"Frigio",off:4},lidio:{n:"Lidio",off:5},mixolidio:{n:"Mixolidio",off:7}};
+const PAIR_IDX=[[2,3],[3,4],[4,5],[5,2]];
+let pairMode="dorico",pairIdx=0;
+const IV_NAME=["1","♭2","2","♭3","3","4","♯4","5","♭6","6","♭7","7"];
+function majTriadOfDegree(parent,deg){ // deg 1..7 de la escala mayor de "parent"
+  const k=deg-1;return [0,2,4].map(o=>(parent+MAJ[(k+o)%7])%12);
+}
+function triadQualName(pcs){const a=(pcs[1]-pcs[0]+12)%12,b=(pcs[2]-pcs[0]+12)%12;return a===4&&b===7?"":a===3&&b===7?"m":a===3&&b===6?"dim":"aug";}
+function renderPairs(){
+  const sm=document.getElementById("selPairMode"),sp=document.getElementById("selPairIdx");
+  sm.innerHTML="";Object.keys(PAIR_MODES).forEach(k=>sm.add(new Option(PAIR_MODES[k].n+" sobre "+nmS(root%12),k)));sm.value=pairMode;
+  const parent=((root-PAIR_MODES[pairMode].off)%12+12)%12;
+  const trName=d=>{const p=majTriadOfDegree(parent,d);return nmS(p[0])+triadQualName(p);};
+  sp.innerHTML="";PAIR_IDX.forEach((pr,i)=>sp.add(new Option(`Grados ${pr[0]}–${pr[1]}: ${trName(pr[0])} + ${trName(pr[1])}`,i)));sp.value=pairIdx;
+  sm.onchange=e=>{pairMode=e.target.value;renderPairs();};
+  sp.onchange=e=>{pairIdx=+e.target.value;renderPairs();};
+  const [d1,d2]=PAIR_IDX[pairIdx];
+  const p1=majTriadOfDegree(parent,d1),p2=majTriadOfDegree(parent,d2);
+  const set=SETS[Math.min(ssIdx,SETS.length-1)];
+  /* Entre las 3x3 inversiones, la pareja cuyas notas quedan más juntas en el mástil */
+  let best=null;
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++){
+    const s1=shapeForPcs(p1,Math.min(ssIdx,SETS.length-1),a),s2=shapeForPcs(p2,Math.min(ssIdx,SETS.length-1),b);
+    if(!s1||!s2)continue;
+    const avg=x=>x.frets.reduce((u,v)=>u+v,0)/x.frets.length;
+    const d=Math.abs(avg(s1)-avg(s2));
+    if(!best||d<best.d)best={s1,s2,d};
+  }
+  const el=document.getElementById("fbPair");const geo=fbBase(el);
+  const lbl=(s,f)=>{const pc=(OPEN[s]+f)%12;return showNames?nmS(pc):IV_NAME[((pc-root)%12+12)%12];};
+  const draw=(sh,color)=>sh.strs.forEach((s,i)=>{const f=sh.frets[i];addDot(el,geo,s,f,lbl(s,f),color,((OPEN[s]+f)%12)===root%12,false,()=>{try{pluck(OPEN[s]+f,ctx().currentTime);}catch(e){}});});
+  if(best){draw(best.s1,"#C9A227");draw(best.s2,"#9C6FB8");}
+  const degs=[...new Set([...p1,...p2].map(pc=>IV_NAME[((pc-root)%12+12)%12]))];
+  const scalePcs=new Set(MAJ.map(x=>(parent+x)%12));
+  const missing=[...scalePcs].filter(pc=>!p1.includes(pc)&&!p2.includes(pc)).map(pc=>IV_NAME[((pc-root)%12+12)%12]);
+  document.getElementById("pairInfo").textContent=
+    `${PAIR_MODES[pairMode].n} sobre ${nmS(root%12)} (escala mayor de ${nmS(parent)}): ${trName(d1)} y ${trName(d2)} suenan los grados ${degs.sort((a,b)=>IV_NAME.indexOf(a)-IV_NAME.indexOf(b)).join(", ")}; falta el ${missing.join(", ")}. `+
+    (best?`Se muestran en ${set.l.toLowerCase()}, con las inversiones más próximas entre sí. Toca el par sobre un acorde o un pedal de ${nmS(root%12)}.`:"Con estas cuerdas no cabe cómodo: prueba otro juego de cuerdas arriba.");
+}
+/* ---- Superposición de tríadas: la tríada superpuesta + la base forman un acorde mayor de 4-5 notas ---- */
+const SUPER_ROWS={
+  maj:[{s:4,q:"min",r:"maj7"},{s:4,q:"dim",r:"7"},{s:7,q:"maj",r:"maj9"},{s:7,q:"min",r:"9"},{s:7,q:"dim",r:"7♭9"}],
+  min:[{s:3,q:"maj",r:"m7"},{s:7,q:"min",r:"m9"},{s:7,q:"dim",r:"m7♭9"},{s:10,q:"maj",r:"m7(9,11)"}],
+  dom:[{s:1,q:"min",r:"♭9 y ♭13 (dominante que resuelve a menor)"},{s:3,q:"min",r:"alterado (♯9, ♯11)"},{s:6,q:"maj",r:"alterado (♭9, ♯11)"},{s:8,q:"maj",r:"alterado (♯9, ♭13)"},{s:3,q:"maj",r:"dominante con ♯9 (blues)"},{s:9,q:"maj",r:"disminuida dominante (♭9, 13)"},{s:4,q:"dim",r:"3-5-♭7: es el propio acorde (V7 = VII° sobre la fundamental)"},{s:7,q:"dim",r:"7♭9 sin fundamental"},{s:10,q:"dim",r:"7♭9 sin fundamental"}]
+};
+const SUPER_BASE={maj:{n:"Sobre una tríada mayor",iv:[0,4,7],suf:""},min:{n:"Sobre una tríada menor",iv:[0,3,7],suf:"m"},dom:{n:"Sobre un acorde dominante (7)",iv:[0,4,7,10],suf:"7"}};
+const SUPER_TONE={0:"1",1:"♭9",2:"9",3:"♯9",4:"3",5:"11",6:"♯11",7:"5",8:"♭13",9:"13",10:"♭7",11:"7"};
+let superBase="maj";
+function renderSuper(){
+  const sb=document.getElementById("selSuperBase");sb.innerHTML="";
+  Object.keys(SUPER_BASE).forEach(k=>sb.add(new Option(SUPER_BASE[k].n,k)));sb.value=superBase;
+  sb.onchange=e=>{superBase=e.target.value;renderSuper();};
+  const base=SUPER_BASE[superBase],r=root%12;
+  const tn=(rel,minBase)=>minBase&&rel===3?"♭3":SUPER_TONE[rel];
+  let html=`<tr><th>Desde</th><th>Tríada superpuesta</th><th>Notas</th><th>Grados que suenan</th><th>Resultado</th></tr>`;
+  SUPER_ROWS[superBase].forEach(row=>{
+    const rootPc=(r+row.s)%12,iv=TRIAD_Q[row.q].iv;
+    const pcs=iv.map(x=>(rootPc+x)%12);
+    const rels=pcs.map(p=>((p-r)%12+12)%12);
+    const grads=rels.map(x=>{const t=tn(x,superBase==="min");return base.iv.includes(x)?`<span class="muted">${t}</span>`:`<b>${t}</b>`;}).join(" · ");
+    html+=`<tr class="row-btn" data-s="${row.s}" data-q="${row.q}"><td>${tn(row.s,superBase==="min")}</td><td><b>${nmS(rootPc)}${TRIAD_Q[row.q].suf}</b></td><td>${pcs.map(nmS).join(" - ")}</td><td>${grads}</td><td>${row.r}</td></tr>`;
+  });
+  document.getElementById("superTable").innerHTML=html;
+  document.querySelectorAll("#superTable tr.row-btn").forEach(tr=>tr.onclick=()=>{
+    const rootPc=(r+ +tr.dataset.s)%12,iv=TRIAD_Q[tr.dataset.q].iv;
+    try{const c=ctx();const t0=c.currentTime;pluck(36+r,t0,1.8);iv.forEach((x,k)=>pluck(60+rootPc+x,t0+.4+k*.04,1.4));}catch(e){console.warn("Audio no disponible:",e);}
+  });
+  document.getElementById("superInfo").textContent=
+    `Con ${nmS(r)}${base.suf} de base. En negrita los grados que la tríada superpuesta añade al acorde de base; en gris, los que ya tenía. Pulsa una fila para oír el bajo y la tríada.`+
+    (superBase==="dom"?" Las tríadas menores sobre ♭9 y ♯9 (y las mayores sobre ♭5 y ♯5) dan el sonido alterado; las mayores sobre ♯9, ♭5 y 13 dan el de la escala disminuida dominante.":"");
 }
 /* ================= CICLO DE CUARTAS (práctica de memorización) ================= */
 function cycleTriadPCs(rootPc,isMinor){return isMinor?[rootPc,(rootPc+3)%12,(rootPc+7)%12]:[rootPc,(rootPc+4)%12,(rootPc+7)%12];}
@@ -3326,6 +3498,38 @@ function renderBlues(){
   document.getElementById("chkBluesLoop").checked=bluesLoop;
   document.getElementById("bluesTip").textContent=`En ${nmS(root%12)}: ${BLUES_VARIANTS[bluesVariant].tip} Sobre los 12 compases funciona la pentatónica menor de ${nmS(root%12)} (con la ♭5 como nota "blue"); sobre el acorde I también suena bien la pentatónica mayor.`;
   renderBluesGrid();renderBluesBoard();
+  renderPentChord();
+}
+/* Pentatónicas que encajan sobre un acorde ("Improvisación para Muñones", cap. de pentatónicas). off = semitonos
+   sobre la fundamental del acorde donde está la tónica de la pentatónica menor (o mayor si kind="M"). */
+const PENT_CHORD={
+  m7:{n:"Acorde menor (m7)",opts:[
+    {off:0,t:"m",w:"Su pentatónica menor (la de siempre)",s:"Usa 1, ♭3, 4, 5 y ♭7: lo más seguro."},
+    {off:7,t:"m",w:"Pentatónica menor de su quinta",s:"Cambia la ♭3 por la 2: añade la 9. Color más abierto."},
+    {off:2,t:"m",w:"Pentatónica menor de su 2ª",s:"Quita ♭3 y ♭7, añade 2 y 6: suena dórico."}]},
+  maj7:{n:"Acorde mayor (maj7)",opts:[
+    {off:0,t:"M",w:"Su pentatónica mayor (lo más simple)",s:"Es la pentatónica mayor del acorde."},
+    {off:9,t:"m",w:"Pentatónica menor de su relativa (3 semitonos abajo)",s:"Mismas notas que la mayor, otra forma de verla en el mástil."},
+    {off:4,t:"m",w:"Pentatónica menor de su 3ª",s:"Añade 7 y 9: más jazz."},
+    {off:11,t:"m",w:"Pentatónica menor un semitono por debajo",s:"Sonoridad lidia (♯4 y 7). La de la 2ª encaja peor: su 4ª choca con la 3ª."}]},
+  dom:{n:"Acorde dominante (7)",opts:[
+    {off:0,t:"m",w:"Su pentatónica menor (blues y rock)",s:"La ♭3 choca con la 3ª mayor del acorde, pero esa mezcla es el sonido del blues."},
+    {off:9,t:"m",w:"Pentatónica menor de su 6ª (= pentatónica mayor)",s:"Notas de la pentatónica mayor: 1, 2, 3, 5 y 6. Suena dulce."},
+    {off:3,t:"m",w:"Pentatónica menor 3 semitonos por encima",s:"Sonoridad alterada (♭9, ♯9, ♭5, ♯5)."}]}
+};
+let pentChordKind="m7";
+function renderPentChord(){
+  const sc=document.getElementById("selPentChord");sc.innerHTML="";
+  Object.keys(PENT_CHORD).forEach(k=>sc.add(new Option(PENT_CHORD[k].n,k)));sc.value=pentChordKind;
+  sc.onchange=e=>{pentChordKind=e.target.value;renderPentChord();};
+  const r=root%12,mi=[0,3,5,7,10],ma=[0,2,4,7,9];
+  let html="<tr><th>Opción</th><th>Pentatónica</th><th>Grados sobre el acorde</th><th>Qué aporta</th></tr>";
+  PENT_CHORD[pentChordKind].opts.forEach(o=>{
+    const tonic=(r+o.off)%12,iv=(o.t==="M"?ma:mi).map(x=>(o.off+x)%12).sort((a,b)=>a-b);
+    html+=`<tr><td>${o.w}</td><td><b>${nmS(tonic)} pentatónica ${o.t==="M"?"mayor":"menor"}</b></td><td>${iv.map(x=>IV_NAME[x]).join(" · ")}</td><td class="muted">${o.s}</td></tr>`;
+  });
+  document.getElementById("pentChordTable").innerHTML=html;
+  document.getElementById("pentChordInfo").textContent=`Sobre ${nmS(r)}${pentChordKind==="m7"?"m7":pentChordKind==="maj7"?"maj7":"7"}. En un ii–V–I mayor: la misma pentatónica menor de la relativa sirve para los tres acordes; sobre el V puedes subirla un semitono para sonar alterado, y sobre el I subirla un semitono para sonar lidio.`;
 }
 function stopBlues(){
   bluesTimers.forEach(clearTimeout);bluesTimers=[];bluesBar=-1;
@@ -3938,7 +4142,8 @@ document.getElementById("tabs").querySelectorAll("button").forEach(b=>b.onclick=
 document.getElementById("btnIvAll").onclick=e=>{ivAll=!ivAll;e.target.textContent=ivAll?"Ver un solo intervalo":"Ver todos los intervalos a la vez 👁";e.target.style.outline=ivAll?"2px solid var(--brass)":"none";renderIvFb();};
 document.getElementById("btnNamesGlobal").onclick=e=>{showNames=!showNames;e.target.textContent=showNames?"Ver: Notas 🔁":"Ver: Grados/Roles 🔁";renderAll();};
 document.getElementById("btnPlayScale").onclick=playCurrentScale;
-document.getElementById("selStringSet").onchange=e=>{ssIdx=+e.target.value;renderTriads();};
+document.getElementById("selStringSet").onchange=e=>{if(triadDisp==="closed")ssIdx=+e.target.value;else trOpenSet=+e.target.value;renderTriads();};
+document.getElementById("selTriadDisp").onchange=e=>{triadDisp=e.target.value;trOpenSet=0;renderTriads();};
 document.getElementById("selSevSet").onchange=e=>{sevSetIdx=+e.target.value;renderSeventh();};
 document.getElementById("selSevInv").onchange=e=>{sevInvIdx=+e.target.value;renderSeventh();};
 document.getElementById("segSevMode").querySelectorAll("button").forEach(b=>b.onclick=()=>{
