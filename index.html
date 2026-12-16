@@ -708,8 +708,25 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <button class="btn" id="btnLickSave">💾 Guardar</button>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbLick"></div></div>
-      <p class="hint">💡 La tablatura se lee de izquierda a derecha, como cualquier tab real: <b>5h7</b> = hammer-on (pulsa el 5, liga al 7 sin volver a tocar), <b>7p5</b> = pull-off, <b>10b</b> = bend de medio tono, <b>7v</b> = vibrato. Los <b>patrones</b> (grupos de 3 y 4, terceras, zigzag) son ejercicios: recorren la caja con un esquema fijo, subiendo, bajando o ambas, para ganar velocidad y aprenderte el mapa. En el mástil, el color marca lo mismo: dorado=picada, teal=ligado, rojo=bend, morado=vibrato. Se escucha de verdad, no es solo un símbolo.</p>
+      <p class="hint">💡 La tablatura se lee de izquierda a derecha, como cualquier tab real: <b>5h7</b> = hammer-on (pulsa el 5, liga al 7 sin volver a tocar), <b>7p5</b> = pull-off, <b>10b11</b> = bend de medio tono (pisas el 10 y empujas hasta que suene como el 11; con <b>b12</b> serían un tono), <b>7v</b> = vibrato. Los <b>patrones</b> (grupos de 3 y 4, terceras, zigzag) son ejercicios: recorren la caja con un esquema fijo, subiendo, bajando o ambas, para ganar velocidad y aprenderte el mapa. En el mástil, el color marca lo mismo: dorado=picada, teal=ligado, rojo=bend, morado=vibrato. Se escucha de verdad, no es solo un símbolo.</p>
       <div style="overflow-x:auto;margin-top:10px"><pre id="lickTab" style="font-family:monospace;font-size:12px;color:var(--teal-soft);background:var(--surface2);padding:10px 14px;border-radius:8px;line-height:1.6;white-space:pre"></pre></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🎸 Bends: cuánto y cómo doblar</h3>
+      <p style="font-size:13px">Un bend sube la nota empujando la cuerda. Se escribe <b>7b9</b>: pisas el traste 7 y empujas hasta que suene como el 9 (un tono). Elige el tipo, la cuerda y escucha primero la nota objetivo y luego el bend: si no llegas a ella, está baja; si te pasas, está alta. En las cuerdas 6ª–4ª se empuja hacia el suelo; en la 3ª–1ª, hacia el techo.</p>
+      <div class="controls">
+        <select id="selBendType"></select>
+        <select id="selBendStr"></select>
+        <button class="btn" id="btnBendTarget">▶ Nota objetivo</button>
+        <button class="btn-gold" id="btnBendPlay">▶ Objetivo + bend</button>
+      </div>
+      <div class="fb-scroll"><div class="fretboard" id="fbBend"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C1584B;border:2px solid #fff"></span>nota que pisas</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>nota a la que llegas</span>
+      </div>
+      <pre id="bendTab" style="font-family:monospace;font-size:12px;color:var(--teal-soft);background:var(--surface2);padding:10px 14px;border-radius:8px;line-height:1.6;white-space:pre;overflow-x:auto"></pre>
+      <p class="hint" id="bendInfo"></p>
     </div>
     <div class="card">
       <h3 style="margin-top:0">📂 Licks guardados</h3>
@@ -1598,7 +1615,7 @@ function pluck(midi,t,dur=1.2){
 }
 /* Versión con técnica: ligados más suaves (menos ataque), bend real (rampa de playbackRate)
    y vibrato real (LFO modulando el pitch) — usa el mismo motor Karplus-Strong, solo cambia la articulación. */
-function pluckExpressive(midi,t,dur,tech){
+function pluckExpressive(midi,t,dur,tech,amt=1){
   const c=ctx();
   const freq=440*Math.pow(2,(midi-69)/12);
   const src=c.createBufferSource();
@@ -1610,7 +1627,7 @@ function pluckExpressive(midi,t,dur,tech){
   g.gain.linearRampToValueAtTime(0.0001,t+dur+0.25);
   src.connect(g);g.connect(master);
   if(tech==="bend"){
-    const target=Math.pow(2,1/12); // bend de medio tono, el clásico de blues (3ª menor -> 3ª mayor)
+    const target=Math.pow(2,amt/12); // por defecto medio tono, el clásico de blues (3ª menor -> 3ª mayor)
     src.playbackRate.setValueAtTime(1,t);
     src.playbackRate.linearRampToValueAtTime(target,t+Math.min(dur*0.5,0.16));
     src.playbackRate.setValueAtTime(target,t+dur);
@@ -1621,6 +1638,37 @@ function pluckExpressive(midi,t,dur,tech){
     lfo.connect(lfoGain);lfoGain.connect(src.playbackRate);
     const vStart=t+dur*0.35;
     lfo.start(vStart);lfo.stop(t+dur+0.3);
+  }
+  src.start(t);src.stop(t+dur+0.3);
+}
+/* Bend con forma: "up" (sube y sostiene), "rel" (sube y suelta), "pre" (la cuerda ya está doblada al picar y se suelta),
+   "vib" (sube y hace vibrato en la nota alcanzada), "slow" (subida lenta y corta, para el microbend). amt en semitonos (0.5 = ¼ de tono). */
+function pluckBendShape(midi,t,dur,shape,amt){
+  const c=ctx();
+  const freq=440*Math.pow(2,(midi-69)/12);
+  const src=c.createBufferSource();
+  src.buffer=ksBuffer(c,freq,dur+0.3);
+  const g=c.createGain();
+  g.gain.setValueAtTime(0.85,t);
+  g.gain.setValueAtTime(0.85,t+dur*0.7);
+  g.gain.linearRampToValueAtTime(0.0001,t+dur+0.25);
+  src.connect(g);g.connect(master);
+  const r=Math.pow(2,amt/12),pr=src.playbackRate;
+  if(shape==="pre"){
+    pr.setValueAtTime(r,t);pr.setValueAtTime(r,t+dur*0.35);
+    pr.linearRampToValueAtTime(1,t+dur*0.35+0.22);
+  } else if(shape==="rel"){
+    pr.setValueAtTime(1,t);pr.linearRampToValueAtTime(r,t+0.2);pr.setValueAtTime(r,t+dur*0.45);
+    pr.linearRampToValueAtTime(1,t+dur*0.45+0.25);
+  } else if(shape==="slow"){
+    pr.setValueAtTime(1,t);pr.linearRampToValueAtTime(r,t+Math.min(dur*0.6,0.45));
+  } else {
+    pr.setValueAtTime(1,t);pr.linearRampToValueAtTime(r,t+0.18);pr.setValueAtTime(r,t+dur);
+    if(shape==="vib"){
+      const lfo=c.createOscillator();lfo.frequency.value=5.5;
+      const lg=c.createGain();lg.gain.value=0.012;lfo.connect(lg);lg.connect(pr);
+      lfo.start(t+0.45);lfo.stop(t+dur+0.3);
+    }
   }
   src.start(t);src.stop(t+dur+0.3);
 }
@@ -2731,10 +2779,12 @@ function annotateTechniques(seq,rootPc){
       }
     }
     let expr=null;
+    let bendAmt=1;
     if(link==="pick"&&n.pc===b3pc&&Math.random()<0.35)expr="bend";
+    else if(link==="pick"&&n.pc===(rootPc+10)%12&&n.f+2<=FRETS&&Math.random()<0.25){expr="bend";bendAmt=2;} // ♭7 -> 8ª, bend de un tono
     if(i===seq.length-1)expr="vibrato";
     else if(!expr&&Math.random()<0.1)expr="vibrato";
-    return {...n,link,expr};
+    return {...n,link,expr,bendAmt:expr==="bend"?bendAmt:undefined};
   });
 }
 /* Patrones de escala: recorren las notas de la caja (de grave a agudo) siguiendo un esquema fijo.
@@ -2801,7 +2851,7 @@ function buildTabEvents(seq){
       i+=2;
     } else {
       let text=String(n.f);
-      if(n.expr==="bend")text+="b";
+      if(n.expr==="bend")text+="b"+(n.f+(n.bendAmt||1));
       else if(n.expr==="vibrato")text+="v";
       events.push({s:n.s,text,notes:[n]});
       i+=1;
@@ -2837,7 +2887,7 @@ function renderLick(){
     lines.push(line);
   }
   lines.push("");
-  lines.push("(h) hammer-on  (p) pull-off  (b) bend  (v) vibrato");
+  lines.push("(h) hammer-on  (p) pull-off  (b9) bend hasta sonar como el traste 9  (v) vibrato");
   tabEl.textContent=lines.join("\n");
 }
 function playLick(){
@@ -2854,9 +2904,65 @@ function playLick(){
     const c=ctx();const now=c.currentTime;
     lickSeq.forEach((n,i)=>{
       const tech=n.expr||n.link; // el bend/vibrato manda sobre la articulación de pulsación
-      pluckExpressive(OPEN[n.s]+n.f,now+i*gapSec,gapSec*0.95,tech);
+      pluckExpressive(OPEN[n.s]+n.f,now+i*gapSec,gapSec*0.95,tech,n.bendAmt||1);
     });
   }catch(e){console.warn("Audio no disponible:",e);}
+}
+/* ---- Laboratorio de bends ---- */
+const BEND_TYPES=[
+ {k:"b3",n:"♭3 → 3ª (medio tono) · el clásico del blues",off:3,amt:1,shape:"up",tip:"El bend blues por excelencia: de la 3ª menor a la mayor. Sube pronto y sostén un instante."},
+ {k:"b3m",n:"♭3 microbend (¼ de tono) · la ♭3 «sucia»",off:3,amt:.5,shape:"slow",tip:"No llega a la 3ª mayor: te quedas entre las dos. Es la nota «entre teclas» del blues, la que no existe en el piano. Empuja muy poco."},
+ {k:"4b5",n:"4ª → ♭5 (medio tono)",off:5,amt:1,shape:"up",tip:"La ♭5 como nota de paso: sube desde la 4ª y sigue hacia la 5ª sin quedarte."},
+ {k:"45",n:"4ª → 5ª (un tono)",off:5,amt:2,shape:"up",tip:"Pasa por la ♭5 mientras sube: un bend lento deja oírla de paso."},
+ {k:"b7r",n:"♭7 → 8ª (un tono)",off:10,amt:2,shape:"up",tip:"Del blues al rock: llegas a la fundamental desde abajo, con fuerza."},
+ {k:"56",n:"5ª → 6ª (un tono)",off:7,amt:2,shape:"up",tip:"Color de pentatónica mayor/country: la 6ª suena dulce sobre el acorde mayor."},
+ {k:"b3rel",n:"♭3 → 3ª y suelta (bend & release)",off:3,amt:1,shape:"rel",tip:"Subes, aguantas y vuelves a la ♭3 sin repicar: la nota «respira»."},
+ {k:"b3pre",n:"♭3 pre-bend (doblar antes de picar)",off:3,amt:1,shape:"pre",tip:"Doblas la cuerda en silencio hasta la 3ª, la picas ya doblada y la sueltas poco a poco hasta la ♭3."},
+ {k:"b3vib",n:"♭3 → 3ª con vibrato",off:3,amt:1,shape:"vib",tip:"Al llegar, mueves la cuerda un poco arriba y abajo (vibrato) para alargar la nota."}
+];
+let bendType="b3",bendStr=4;
+function bendGeom(){
+  const bt=BEND_TYPES.find(b=>b.k===bendType),pc=(root%12+bt.off)%12;
+  const s=Math.min(bendStr,OPEN.length-1);
+  let f=-1;
+  for(let x=5;x<=17&&f<0;x++)if((OPEN[s]+x)%12===pc)f=x;
+  for(let x=1;x<=FRETS&&f<0;x++)if((OPEN[s]+x)%12===pc)f=x;
+  return {bt,s,f,pc,tgt:f+Math.ceil(bt.amt)};
+}
+function bendTabText(g){
+  const {bt,f,tgt}=g,lbl=bt.amt<1?"¼":String(tgt);
+  if(bt.shape==="pre")return `pb${tgt}r${f}`; // pre-bend: la cuerda ya está doblada al picar
+  const base=`${f}b${lbl}`;
+  return bt.shape==="rel"?`${base}r${f}`:bt.shape==="vib"?`${base}~`:base;
+}
+function renderBendLab(){
+  const st=document.getElementById("selBendType");if(!st)return;
+  st.innerHTML="";BEND_TYPES.forEach(b=>st.add(new Option(b.n,b.k)));st.value=bendType;
+  const ss=document.getElementById("selBendStr");ss.innerHTML="";
+  for(let i=OPEN.length-1;i>=0;i--)ss.add(new Option(`Cuerda ${OPEN.length-i}ª (${NN[OPEN[i]%12]})`,i));
+  ss.value=Math.min(bendStr,OPEN.length-1);
+  st.onchange=e=>{bendType=e.target.value;renderBendLab();};
+  ss.onchange=e=>{bendStr=+e.target.value;renderBendLab();};
+  const g=bendGeom(),{bt,s,f,tgt}=g;
+  const el=document.getElementById("fbBend"),geo=fbBase(el);
+  const whole=Number.isInteger(bt.amt);
+  addDot(el,geo,s,f,String(f),"#C1584B",true,false,()=>{try{pluck(OPEN[s]+f,ctx().currentTime);}catch(e){}});
+  if(whole&&tgt<=FRETS)addDot(el,geo,s,tgt,String(tgt),"#4FA8A0",false,false,()=>{try{pluck(OPEN[s]+tgt,ctx().currentTime);}catch(e){}});
+  const strNum=OPEN.length-s,dirTxt=strNum>=4&&OPEN.length>=5?"hacia el suelo (cuerda grave)":"hacia el techo (cuerda aguda)";
+  const tgtName=bt.amt<1?"un punto entre "+nmS(g.pc)+" y "+nmS((g.pc+1)%12):nmS((g.pc+Math.ceil(bt.amt))%12);
+  document.getElementById("bendTab").textContent=
+    stringLabel(s).padEnd(8," ")+"|-"+bendTabText(g)+"-|\n\n"+
+    "(b9) bend hasta sonar como el 9   (r7) suelta hasta el 7   (pb) pre-bend   (~) vibrato   (¼) microbend";
+  document.getElementById("bendInfo").textContent=
+    `En ${nmS(root%12)}: pisas ${nmS(g.pc)} (traste ${f}) y llegas a ${tgtName}${whole?` (como el traste ${tgt})`:""}. Empuja ${dirTxt}. ${bt.tip}`+(bt.amt>=2&&strNum>=4?" Un tono en cuerdas graves cuesta: usa varios dedos apoyando.":"");
+  document.getElementById("btnBendTarget").onclick=()=>{try{pluck(OPEN[s]+f+(whole?Math.ceil(bt.amt):.5),ctx().currentTime,1);}catch(e){}};
+  document.getElementById("btnBendPlay").onclick=()=>{
+    try{
+      const now=ctx().currentTime,m=OPEN[s]+f;
+      if(whole)pluck(m+bt.amt,now,.9);else pluck(m,now,.9);
+      pluckBendShape(m,now+1.2,1.5,bt.shape,bt.amt);
+    }catch(e){console.warn("Audio no disponible:",e);}
+  };
 }
 function renderLicksTab(){
   const ss=document.getElementById("selLickScale");
@@ -2874,6 +2980,7 @@ function renderLicksTab(){
   document.getElementById("selLickDir").disabled=lickPattern==="random";
   document.getElementById("selLickTempo").value=String(lickTempo);
   renderLick();
+  renderBendLab();
   renderSavedLicks();
 }
 /* ================= GUARDAR / ABRIR LICKS (localStorage: este archivo es tuyo, no un chat) ================= */
@@ -2896,7 +3003,7 @@ function saveLick(){
     name:name.trim()||defaultName,
     date:new Date().toLocaleDateString(),
     root,instrumentKey,tuningId,scaleKind:lickScaleKind,tempo:lickTempo,
-    seq:lickSeq.map(n=>({s:n.s,f:n.f,pc:n.pc,link:n.link,expr:n.expr}))
+    seq:lickSeq.map(n=>({s:n.s,f:n.f,pc:n.pc,link:n.link,expr:n.expr,bendAmt:n.bendAmt}))
   });
   setSavedLicks(list);
   renderSavedLicks();
