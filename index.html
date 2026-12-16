@@ -976,6 +976,12 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p class="hint" id="bluesTip"></p>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">🎯 Blue notes compás a compás</h3>
+      <p style="font-size:13px">Las blue notes se miden desde la tonalidad, pero lo que suenan depende del acorde que tengas debajo. Esta tabla sigue la progresión de arriba (la misma variante, y el compás que suena se ilumina) y te dice, en cada compás, qué función tienen la <b>♭3</b>, la <b>♭5</b> y la <b>3ª mayor</b> de la tonalidad sobre ese acorde, y qué conviene hacer con ellas.</p>
+      <div style="overflow-x:auto"><table id="blueProgTable"></table></div>
+      <p class="hint" id="blueProgInfo"></p>
+    </div>
+    <div class="card">
       <h2>Blue notes</h2>
       <p>Las <b>blue notes</b> son las notas "dobladas" del blues: la <b>♭3</b> y la <b>♭5</b> de la tonalidad (y, en menor medida, la ♭7). No pertenecen ni a la escala mayor ni a la menor: nacen de mezclar la música africana con la afinación europea, y por eso en la guitarra no son notas fijas, sino <b>bends, deslizamientos y microtonos</b> entre la 3ª menor y la mayor, y entre la 4ª y la 5ª.</p>
       <p style="font-size:13px"><b>El choque clave:</b> el blues toca acordes dominantes (con 3ª <i>mayor</i>) mientras la melodía insiste en la ♭3 (<i>menor</i>). Esa fricción, ♭3 contra 3ª mayor, es el sonido blues. Se suele resolver subiendo medio tono (un bend de la ♭3 hacia la 3ª). La <b>♭5</b> no se toca para quedarse: es una nota de paso entre la 4ª y la 5ª. Fíjate también en que las blue notes <b>se miden desde la tonalidad, no desde el acorde</b>: la misma nota cambia de función en el I, el IV y el V (míralo en la tabla).</p>
@@ -3920,6 +3926,7 @@ function bluesChordNotes(bar){
 }
 function renderBluesGrid(){
   const v=BLUES_VARIANTS[bluesVariant];
+  if(typeof renderBlueProg==="function")renderBlueProg();
   document.getElementById("bluesGrid").innerHTML=v.bars.map((b,i)=>
     `<div class="bcell${i===bluesBar?" on":""}"><div class="bn">${i+1}</div><div class="br">${b[0]}</div><div class="bc">${fullChordName((root+b[1])%12,tplByQ(b[2]))}</div></div>`).join("");
 }
@@ -3940,7 +3947,7 @@ function renderBlues(){
   document.getElementById("chkBluesLoop").checked=bluesLoop;
   document.getElementById("bluesTip").textContent=`En ${nmS(root%12)}: ${BLUES_VARIANTS[bluesVariant].tip} Sobre los 12 compases funciona la pentatónica menor de ${nmS(root%12)} (con la ♭5 como nota "blue"); sobre el acorde I también suena bien la pentatónica mayor.`;
   renderBluesGrid();renderBluesBoard();
-  renderBlueNotes();
+  renderBlueProg();renderBlueNotes();
   renderPentChord();
 }
 /* Pentatónicas que encajan sobre un acorde ("Improvisación para Muñones", cap. de pentatónicas). off = semitonos
@@ -3979,6 +3986,36 @@ const BLUE_FN={
  9:["13ª / 6ª","Color dulce de dominante."],
  10:["♭7","Nota del acorde: aquí la blue note es, en realidad, una nota estable."],
  11:["7ª mayor","Choca con la ♭7 del acorde (a un semitono). Solo de paso."]};
+/* ---- Blue notes compás a compás: función de la ♭3, ♭5 y 3ª mayor de la tonalidad sobre cada acorde ---- */
+function blueVerdict(semisFromChordRoot,tpl){
+  const k=tpl.iv.indexOf(semisFromChordRoot);
+  if(k>=0)return {i:"✅",t:`nota del acorde (${tpl.deg[k]==="R"?"fundamental":tpl.deg[k]})`};
+  const fn=BLUE_FN[semisFromChordRoot];
+  if(semisFromChordRoot===4)return {i:"⚠",t:"3ª mayor sobre un acorde con ♭3: choca"};
+  const icon={1:"⚠",8:"⚠",5:"⚠",3:"🔥",6:"↗",11:"↗",2:"✅",9:"✅"}[semisFromChordRoot]||"—";
+  const txt={1:"tensión (♭9): resuelve bajando",8:"tensión (♭13): resuelve a la 5ª",5:"4ª sobre 3ª mayor: no reposes en ella",3:"choque ♭3/3ª: dóblala hacia la 3ª",6:"solo de paso",11:"7ª mayor: choca con la ♭7, de paso",2:"9ª: color suave",9:"13ª: color dulce"}[semisFromChordRoot];
+  return {i:icon,t:`${fn?fn[0]+" · ":""}${txt||"fuera del acorde"}`};
+}
+function blueRecipe(off,isDom){
+  if(off===0)return "Casa del blues: pentatónica menor y la ♭3 doblada hacia la 3ª. La ♭5 solo de paso entre la 4ª y la 5ª.";
+  if(off===5)return "La ♭3 aquí es la ♭7 del acorde: descansa en ella. Cuidado con la ♭5 (es ♭9): úsala solo de paso.";
+  if(off===7)return "Aquí la ♭3 es ♭13 (tensión) y la ♭5 choca con la 7ª mayor: resuélvelas rápido. Buen momento para apoyarte en la 3ª del acorde y la ♭7.";
+  return "Acorde de paso: apóyate en su 3ª y su 7ª y deja las blue notes para el compás siguiente.";
+}
+function renderBlueProg(){
+  const tb=document.getElementById("blueProgTable");if(!tb)return;
+  const v=BLUES_VARIANTS[bluesVariant],t=root%12;
+  const keyNotes=[["♭3",(t+3)%12],["♭5",(t+6)%12],["3ª mayor",(t+4)%12]];
+  let html="<tr><th>Compás</th><th>Acorde</th>"+keyNotes.map(k=>`<th>${k[0]} (${nmS(k[1])})</th>`).join("")+"<th>Qué hacer</th></tr>";
+  v.bars.forEach((b,i)=>{
+    const tpl=tplByQ(b[2]),r=(t+b[1])%12;
+    html+=`<tr${i===bluesBar?' style="background:rgba(201,162,39,.18)"':""}><td>${i+1}</td><td><b>${fullChordName(r,tpl)}</b> <span class="muted">${b[0]}</span></td>`+
+      keyNotes.map(k=>{const vd=blueVerdict((k[1]-r+12)%12,tpl);return `<td>${vd.i} ${vd.t}</td>`;}).join("")+
+      `<td class="muted">${blueRecipe(b[1])}</td></tr>`;
+  });
+  tb.innerHTML=html;
+  document.getElementById("blueProgInfo").textContent="✅ estable · 🔥 choque típico del blues · ↗ nota de paso · ⚠ tensión que pide resolver. Sobre el I7 la ♭3 choca con la 3ª mayor y eso es lo que suena a blues; sobre el IV7 esa misma nota pasa a ser una nota estable (la ♭7), y sobre el V7 se vuelve una tensión.";
+}
 function renderBlueNotes(){
   const sc=document.getElementById("selBlueChord"),sz=document.getElementById("selBlueZone");if(!sc)return;
   sc.innerHTML="";BLUE_CHORDS.forEach((c,i)=>sc.add(new Option(`Sobre el ${c.r} (${fullChordName((root+c.off)%12,tplByQ("7"))})`,i)));sc.value=blueChord;
