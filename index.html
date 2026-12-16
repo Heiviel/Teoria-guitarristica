@@ -751,6 +751,24 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <p class="hint" id="npInfo"></p>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">🎤 Frases con intención</h3>
+      <p style="font-size:13px">Frases cortas de blues con un propósito claro, en lugar de notas al azar de la caja: cada una cuenta algo (una pregunta, una respuesta, una tensión que se resuelve) y usa las blue notes y las notas de paso de las tarjetas anteriores. Se colocan solas en el mástil en la tonalidad que tengas elegida; cambia la zona para tocarlas en graves, medios o agudos.</p>
+      <div class="controls">
+        <select id="selPhrase"></select>
+        <select id="selPhraseZone"><option value="0">Zona grave</option><option value="1">Zona media</option><option value="2">Zona aguda</option></select>
+        <button class="btn-gold" id="btnPhrasePlay">▶ Oír la frase</button>
+      </div>
+      <div class="fb-scroll"><div class="fretboard" id="fbPhrase"></div></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>tónica</span>
+        <span><span class="sw" style="background:#E4785C"></span>blue note (♭3, ♭5)</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>resto de notas</span>
+        <span>El número es el orden en que suenan</span>
+      </div>
+      <pre id="phraseTab" style="font-family:monospace;font-size:12px;color:var(--teal-soft);background:var(--surface2);padding:10px 14px;border-radius:8px;line-height:1.6;white-space:pre;overflow-x:auto"></pre>
+      <p class="hint" id="phraseInfo"></p>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">📂 Licks guardados</h3>
       <p class="muted" style="font-size:13px">Se guardan en este navegador (no se suben a ningún sitio). Al abrir uno, se reconstruyen tónica, instrumento y escala, y suena igual que cuando lo generaste.</p>
       <div id="savedLicksList"></div>
@@ -3021,7 +3039,7 @@ function npLadder(){ // midi de cada grado de la escala, a lo largo de varias oc
   return i=>{const o=Math.floor(i/7),k=((i%7)+7)%7;return 12*o+st[k];};
 }
 /* Reparte una secuencia de alturas por el mástil con el menor movimiento posible (Viterbi sencillo) */
-function npPlace(midis){
+function npPlace(midis,links){
   const cands=midis.map(m0=>{
     let m=m0,c=[];
     for(let tries=0;tries<4&&!c.length;tries++){
@@ -3031,11 +3049,13 @@ function npPlace(midis){
     return c;
   });
   if(cands.some(c=>!c.length))return null;
-  const cost=(a,b)=>Math.abs(a.f-b.f)+0.6*Math.abs(a.s-b.s);
+  let li=0;
+  const cost=(a,b)=>Math.abs(a.f-b.f)+0.6*Math.abs(a.s-b.s)+(links&&links[li]&&(a.s!==b.s||Math.abs(a.f-b.f)>4)?6:0);
   const best=cands.map(c=>c.map(()=>({c:0,p:-1})));
   cands[0].forEach((x,i)=>{best[0][i]={c:(x.f===0?.5:0)+(x.f>12?.3:0),p:-1};});
   for(let i=1;i<cands.length;i++)cands[i].forEach((x,j)=>{
     let bc=1e9,bp=-1;
+    li=i;
     cands[i-1].forEach((y,k)=>{const v=best[i-1][k].c+cost(y,x);if(v<bc){bc=v;bp=k;}});
     best[i][j]={c:bc+(x.f===0?.5:0)+(x.f>12?.3:0),p:bp};
   });
@@ -3147,6 +3167,80 @@ function renderPassing(){
     catch(e){console.warn("Audio no disponible:",e);}
   };
 }
+/* ---- Frases con intención. o = semitonos sobre la tónica; t: p picada, h hammer-on, l pull-off, b bend (amt semitonos), v vibrato; d = duración en corcheas ---- */
+const PHRASES=[
+ {k:"grito",n:"El grito del blues (♭3 → 3ª y a casa)",on:"Sobre el I7",story:"Pregunta clásica: doblas la ♭3 hasta la 3ª mayor, bajas a la tónica, tocas la ♭7 grave como respiro y cierras en la tónica con vibrato.",
+  ev:[{o:3,t:"b",amt:1,d:2},{o:0,t:"p",d:1},{o:-2,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"escalera",n:"Escalera a la ♭5 (4ª → ♭5 → 5ª)",on:"Sobre el I7",story:"La ♭5 como nota de paso: subes la 4ª, la ♭5 y la 5ª ligando con hammer-on sin parar en ella, y resuelves bajando a la ♭3 y a la tónica.",
+  ev:[{o:5,t:"p",d:1},{o:6,t:"h",d:1},{o:7,t:"h",d:2},{o:3,t:"p",d:1},{o:0,t:"v",d:3}]},
+ {k:"desc",n:"Descenso de pentatónica menor",on:"Sobre el I7 (cierre)",story:"Bajas por la pentatónica desde la ♭7 hasta la tónica, con dos pull-offs seguidos para que suene fluido, y acabas con vibrato.",
+  ev:[{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"l",d:1},{o:0,t:"v",d:4}]},
+ {k:"b7",n:"♭7 → tónica (bend de un tono)",on:"Sobre el I7 o el IV7",story:"Empujas la ♭7 un tono hasta sonar como la tónica de arriba y bajas por la pentatónica: llegada con fuerza y vuelta a casa.",
+  ev:[{o:10,t:"b",amt:2,d:2},{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"l",d:1},{o:0,t:"v",d:3}]},
+ {k:"enc",n:"Enclosure a la 3ª mayor",on:"Sobre el I7",story:"Rodeas la 3ª mayor: la 4ª por arriba y la ♭3 por abajo, y la resuelves en tiempo fuerte. Sube a la 5ª, vuelve a la 3ª y cierra en la tónica.",
+  ev:[{o:5,t:"p",d:1},{o:3,t:"p",d:1},{o:4,t:"p",d:2},{o:7,t:"p",d:1},{o:4,t:"p",d:1},{o:0,t:"v",d:3}]},
+ {k:"qa",n:"Pregunta y respuesta",on:"Sobre el I7 (4+4 compases)",story:"La pregunta sube por la pentatónica y se queda colgada en la 5ª (tensión). La respuesta baja y se resuelve en la tónica con un pequeño bend de la ♭3.",
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:7,t:"v",d:3},{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"b",amt:1,d:2},{o:0,t:"v",d:4}]},
+ {k:"dulce",n:"Color dulce (♭3 y 3ª juntas)",on:"Sobre el I7, estilo rock and roll",story:"Mezclas la ♭3 y la 3ª mayor con hammer-ons seguidos (0, 2, ♭3, 3ª), que es el sonido de los pioneros del rock and roll, y bajas.",
+  ev:[{o:0,t:"p",d:1},{o:2,t:"h",d:1},{o:3,t:"h",d:1},{o:4,t:"h",d:1},{o:7,t:"p",d:1},{o:9,t:"p",d:2},{o:7,t:"l",d:1},{o:4,t:"p",d:1},{o:0,t:"v",d:3}]}
+];
+let phraseK="grito",phraseZone=1;
+const PH_DEG=["fund.","♭2","2ª","♭3","3ª","4ª","♭5","5ª","♭6","6ª","♭7","7ª"];
+function phraseBuild(){
+  const ph=PHRASES.find(x=>x.k===phraseK),base=[43,55,67][phraseZone];
+  const tonic=base+((root%12-base)%12+12)%12;
+  const midis=ph.ev.map(e=>tonic+e.o);
+  const links=ph.ev.map(e=>e.t==="h"||e.t==="l");
+  let place=npPlace(midis,links);
+  if(!place&&phraseZone===2)place=npPlace(midis.map(m=>m-12),links),place&&(place.shift12=true);
+  if(!place)return null;
+  // un ligado solo vale si cae en la misma cuerda y en trastes distintos
+  const tech=ph.ev.map((e,i)=>{
+    if((e.t==="h"||e.t==="l")&&!(i>0&&place[i].s===place[i-1].s&&(e.t==="h"?place[i].f>place[i-1].f:place[i].f<place[i-1].f)))return "p";
+    if(e.t==="b"&&place[i].f+Math.ceil(e.amt)>FRETS)return "p";
+    return e.t;
+  });
+  return {ph,place,tech,tonic};
+}
+function renderPhrases(){
+  const sp=document.getElementById("selPhrase");if(!sp)return;
+  sp.innerHTML="";PHRASES.forEach(x=>sp.add(new Option(x.n,x.k)));sp.value=phraseK;
+  document.getElementById("selPhraseZone").value=String(phraseZone);
+  sp.onchange=e=>{phraseK=e.target.value;renderPhrases();};
+  document.getElementById("selPhraseZone").onchange=e=>{phraseZone=+e.target.value;renderPhrases();};
+  const b=phraseBuild(),el=document.getElementById("fbPhrase"),geo=fbBase(el),tab=document.getElementById("phraseTab"),info=document.getElementById("phraseInfo");
+  if(!b){tab.textContent="Esta frase no cabe en la zona elegida de este instrumento: prueba otra zona.";info.textContent="";return;}
+  const {ph,place,tech}=b,seen=new Set();
+  place.forEach((x,i)=>{
+    const k=x.s+"_"+x.f;if(seen.has(k))return;seen.add(k);
+    const o=((ph.ev[i].o%12)+12)%12,blue=o===3||o===6;
+    addDot(el,geo,x.s,x.f,showNames?nmS(x.m%12):String(i+1),o===0?"#C9A227":blue?"#E4785C":"#4FA8A0",o===0,false,()=>{try{pluck(x.m,ctx().currentTime);}catch(e){}});
+  });
+  const txt=place.map((x,i)=>{
+    const t=tech[i],e=ph.ev[i];
+    if(t==="b")return x.f+"b"+(x.f+Math.ceil(e.amt));
+    if(t==="h")return "h"+x.f;
+    if(t==="l")return "p"+x.f;
+    if(t==="v")return x.f+"~";
+    return String(x.f);
+  });
+  const w=txt.map(t=>t.length),lines=[];
+  for(let row=0;row<OPEN.length;row++){
+    const si=OPEN.length-1-row;let line=stringLabel(si).padEnd(8," ")+"|";
+    place.forEach((x,ci)=>{line+="-"+(x.s===si?txt[ci]:"-".repeat(w[ci]));});
+    lines.push(line+"-|");
+  }
+  lines.push("");lines.push("(h) hammer-on  (p) pull-off  (b9) bend hasta sonar como el 9  (~) vibrato");
+  tab.textContent=lines.join("\n");
+  info.textContent=`${ph.on}. ${ph.story} Notas: ${ph.ev.map(e=>nmS((root%12+e.o+120)%12)+" ("+PH_DEG[((e.o%12)+12)%12]+")").join(" · ")}.`;
+  document.getElementById("btnPhrasePlay").onclick=()=>{
+    try{
+      const now=ctx().currentTime,u=.27;let t=0;
+      place.forEach((x,i)=>{const e=ph.ev[i],dur=e.d*u,tc=tech[i];
+        pluckExpressive(x.m,now+t,dur*.95,tc==="p"?"pick":tc==="l"?"pull":tc==="h"?"hammer":tc==="b"?"bend":"vibrato",e.amt||1);t+=dur;});
+    }catch(err){console.warn("Audio no disponible:",err);}
+  };
+}
 function renderLicksTab(){
   const ss=document.getElementById("selLickScale");
   if(!ss.options.length)LICK_SCALES.forEach(o=>ss.add(new Option(o.n,o.k)));
@@ -3165,6 +3259,7 @@ function renderLicksTab(){
   renderLick();
   renderBendLab();
   renderPassing();
+  renderPhrases();
   renderSavedLicks();
 }
 /* ================= GUARDAR / ABRIR LICKS (localStorage: este archivo es tuyo, no un chat) ================= */
