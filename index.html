@@ -129,6 +129,10 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .progrow button{background:var(--surface2);color:var(--ivory);padding:8px 14px;border:1px solid var(--line)}
 .progrow button:hover{border-color:var(--teal)}
 .hint{font-size:12px;color:var(--muted);margin-top:8px}
+.minipiano{margin:10px 0 2px}
+.minipiano[hidden]{display:none}
+.minipiano svg{display:block;width:100%;height:auto}
+.minipiano .pn-cap{font-size:12px;color:var(--muted);margin-top:4px}
 .saved-lick-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px}
 .saved-lick-item .sl-actions{display:flex;gap:6px;flex-shrink:0}
 .trophy-epic-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
@@ -4436,9 +4440,67 @@ document.addEventListener("click",e=>{
   });
   try{arp(notes.map(n=>n.midi),gap,.32);}catch(err){console.warn("Audio no disponible:",err);}
 });
+/* ================= MINIPIANO: las teclas del acorde que se está viendo en el mástil =================
+   Se lee de los puntos que ya hay dibujados en cada mástil (no hace falta tocar cada pantalla): se redibuja solo
+   cuando cambia el mástil. Con pocas notas muestra las alturas reales de la digitación; si hay muchas (todas las
+   posiciones, una progresión...) marca las notas en dos octavas, sin importar en cuál suenen. */
+const PIANO_BOARDS=["fbHarm","fbSev","fbQuart","fbTriads","fbPair","fbCycle","fbArp","fbArpF","fbFinder","fbProg","fbPower","fbBlues"];
+const PIANO_WHITE=[0,2,4,5,7,9,11];
+function pianoSVG(keys,lo,hi){
+  const KW=24,KH=84,BW=15,BH=52;
+  const whites=[],blacks=[];
+  for(let m=lo;m<=hi;m++)(PIANO_WHITE.includes(m%12)?whites:blacks).push(m);
+  const wx=m=>whites.indexOf(m)*KW;
+  let out="";
+  whites.forEach(m=>{
+    const k=keys.get(m),x=wx(m);
+    out+=`<rect x="${x}" y="0" width="${KW}" height="${KH}" rx="3" fill="${k?k.color:"#F4F1EA"}" stroke="#3a3328" stroke-width="1"/>`;
+    if(k)out+=`<text x="${x+KW/2}" y="${KH-9}" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1b1b">${k.label}</text>`;
+    else if(m%12===0)out+=`<text x="${x+KW/2}" y="${KH-6}" text-anchor="middle" font-size="8" fill="#8a8478">${nmS(0)}${Math.floor(m/12)-1}</text>`;
+  });
+  blacks.forEach(m=>{
+    const k=keys.get(m),x=wx(m-1)+KW-BW/2;
+    out+=`<rect x="${x}" y="0" width="${BW}" height="${BH}" rx="2" fill="${k?k.color:"#1d1a16"}" stroke="#000" stroke-width="1"/>`;
+    if(k)out+=`<text x="${x+BW/2}" y="${BH-8}" text-anchor="middle" font-size="9" font-weight="700" fill="#1b1b1b">${k.label}</text>`;
+  });
+  const W=whites.length*KW;
+  return `<svg viewBox="0 0 ${W} ${KH}" style="max-width:${Math.round(W*1.25)}px" role="img" aria-label="Teclas del acorde">${out}</svg>`;
+}
+function updatePiano(el){
+  const host=el.closest(".fb-scroll")||el;
+  let p=document.getElementById("pn_"+el.id);
+  if(!p){p=document.createElement("div");p.id="pn_"+el.id;p.className="minipiano";host.parentNode.insertBefore(p,host);}
+  p.hidden=!!host.hidden;
+  const dots=[...el.querySelectorAll(".dot:not(.dim2):not(.empty-slot)")].filter(d=>d.dataset.s!==undefined&&d.dataset.f!==undefined);
+  if(!dots.length){p.innerHTML="";return;}
+  const midis=new Map();
+  dots.forEach(d=>{const m=OPEN[+d.dataset.s]+ +d.dataset.f;if(!midis.has(m))midis.set(m,{color:d.style.background,label:d.textContent});});
+  const ms=[...midis.keys()];
+  let keys=midis,lo,hi,cap;
+  if(ms.length>8||Math.max(...ms)-Math.min(...ms)>35){
+    keys=new Map();lo=48;hi=71;
+    const seen=new Set();
+    midis.forEach((v,m)=>{const pc=m%12;if(seen.has(pc))return;seen.add(pc);keys.set(48+pc,v);keys.set(60+pc,v);});
+    cap="Notas (en cualquier octava): "+[...seen].sort((a,b)=>a-b).map(nmS).join(" – ");
+  } else {
+    lo=Math.floor(Math.min(...ms)/12)*12;hi=Math.floor(Math.max(...ms)/12)*12+11;if(hi-lo<23)hi=lo+23;
+    cap="Teclas: "+ms.sort((a,b)=>a-b).map(m=>nmS(m%12)).join(" – ");
+  }
+  p.innerHTML=pianoSVG(keys,lo,hi)+`<div class="pn-cap">🎹 ${cap}</div>`;
+}
+function initPianos(){
+  PIANO_BOARDS.forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    let t=null;const go=()=>{clearTimeout(t);t=setTimeout(()=>updatePiano(el),25);};
+    new MutationObserver(go).observe(el,{childList:true});
+    const host=el.closest(".fb-scroll");
+    if(host&&host!==el)new MutationObserver(go).observe(host,{attributes:true,attributeFilter:["hidden"]});
+    go();
+  });
+}
 window.addEventListener("resize",()=>renderAll());
 document.getElementById("trophyBadge").textContent=`🏆 0/${TROPHIES.length}`;
-quizNew();renderAll();
+quizNew();renderAll();initPianos();
 </script>
 <div id="trophyEpicOverlay" class="trophy-epic-overlay" hidden></div>
 </body>
