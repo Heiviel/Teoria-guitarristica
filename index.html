@@ -1518,7 +1518,7 @@ function comfyOk(strs,fr,noAsc,wide){
   const asc=!noAsc&&OPEN.every((o,i)=>i===0||o>OPEN[i-1]);
   const m=strs.map((s,i)=>OPEN[s]+fr[i]);
   const f=fr.filter(x=>x>0),minF=f.length?Math.min(...f):0,span=f.length?Math.max(...f)-minF:0;
-  return (!asc||m.every((x,i)=>i===0||x>m[i-1]))&&fingerCount(fr)<=4&&(span<=3||(span===4&&(minF>=7||wide)));
+  return (!asc||m.every((x,i)=>i===0||x>m[i-1]))&&chordPlayable(fr)&&(span<=3||(span===4&&(minF>=7||wide)));
 }
 function findComfyShape(strs,order,noAsc,pred,wide){
   let best=null,b=0;const seen=new Set();
@@ -1850,11 +1850,13 @@ function pluckBendShape(midi,t,dur,shape,amt){
   }
   src.start(t);src.stop(t+dur+0.3);
 }
-function strum(midis,gap=.055){const c=ctx(),n=c.currentTime;midis.forEach((m,i)=>pluck(m,n+i*gap));}
+/* Un acorde suena SIEMPRE igual en toda la app: rasgueo corto (28 ms entre cuerdas) y nota larga */
+const STRUM_GAP=.028,STRUM_DUR=1.6;
+function strum(midis,gap=STRUM_GAP){const c=ctx(),n=c.currentTime;midis.forEach((m,i)=>pluck(m,n+i*gap,STRUM_DUR));}
 function arp(midis,gap=.28,dur=.4){const c=ctx(),n=c.currentTime;midis.forEach((m,i)=>pluck(m,n+i*gap,dur));}
 /* Mini progresión original (Em-D-Em-C) para la dedicatoria: un acorde distinto por letra de E-D-E-R */
 const EDER_CHORDS=[[52,59,64,67],[50,57,62,66],[52,59,64,71],[48,55,60,64]];
-function playEderNote(i){ try{ strum(EDER_CHORDS[i],0.05); }catch(e){console.warn("Audio no disponible:",e);} }
+function playEderNote(i){ try{ strum(EDER_CHORDS[i]); }catch(e){console.warn("Audio no disponible:",e);} }
 function playScaleFrom(off){const st=modeSteps(MODES.findIndex(m=>m.off===off));}
 function playCurrentScale(){
   const pcs=visibleScale().pcs;
@@ -2641,7 +2643,7 @@ function pgPianoShow(c,m){
   x.tpl.iv.forEach((v,i)=>{const mm=base+v;if(mm<=83)keys.set(mm,{color:col,label:nmS(mm%12)});});
   box.innerHTML=pianoSVG(keys,60,83)+`<div class="pn-cap">🎹 ${x.name}: ${[...keys.keys()].map(k=>nmS(k%12)).join(" – ")} · <span style="color:${col}">${PG_FN[x.fn].n}</span> · pulsa el piano para oírlo</div>`;
   box.style.cursor="pointer";box.title="Pulsa para oír el acorde";
-  box.onclick=()=>{try{const t=ctx().currentTime;[...keys.keys()].forEach(k=>pluck(k-12,t,1.6));}catch(e){}};
+  box.onclick=()=>{try{strum([...keys.keys()].map(k=>k-12));}catch(e){}};
 }
 function renderProgresiones(){
   const mname=m=>m==="min"?"menor":m==="blues"?"(blues)":"mayor";
@@ -2763,7 +2765,7 @@ function renderHarmony(){
   });
   const pr=document.getElementById("progRow");pr.innerHTML="";
   PROGS.forEach(p=>{const b=document.createElement("button");b.textContent="▶ "+p.n;
-    b.onclick=()=>{const c=ctx();let t0=c.currentTime;p.d.forEach(d=>{const sh=shapeFor(d,ssIdx,invIdx);if(sh)shapeMidis(sh).forEach((m,i)=>pluck(m,t0+i*.05,1.0));t0+=.85;});};
+    b.onclick=()=>{const c=ctx();let t0=c.currentTime;p.d.forEach(d=>{const sh=shapeFor(d,ssIdx,invIdx);if(sh)shapeMidis(sh).forEach((m,i)=>pluck(m,t0+i*STRUM_GAP,1.0));t0+=.85;});};
     pr.appendChild(b);});
 
   const ss=document.getElementById("selHarmSet");ss.innerHTML="";SETS.forEach((s,i)=>ss.add(new Option(s.l,i)));if(ssIdx>=SETS.length)ssIdx=0;ss.value=ssIdx;
@@ -3068,7 +3070,7 @@ function renderTriads(){
       :`<div class="rom">${romanFor(i)}</div><div class="q">${chordName}</div>`;
     b.onclick=()=>{if(free)triadFreeRoot=i;else curDeg=i;renderTriads();
       if(allInv){
-        try{const c=ctx();let t0=c.currentTime;for(let v=0;v<3;v++){const s2=shp(i,v);if(s2)shapeMidis(s2).forEach((m,k)=>pluck(m,t0+k*.05,.9));t0+=.8;}}catch(e){console.warn("Audio no disponible:",e);}
+        try{const c=ctx();let t0=c.currentTime;for(let v=0;v<3;v++){const s2=shp(i,v);if(s2)shapeMidis(s2).forEach((m,k)=>pluck(m,t0+k*STRUM_GAP,.9));t0+=.8;}}catch(e){console.warn("Audio no disponible:",e);}
       } else {
         const sh=shp(i,invIdx);
         if(sh){
@@ -4177,7 +4179,7 @@ function findAscShape(strs,order){
     const fr=findShapeN(strs,order,4,b);
     if(!fr)return null;
     const m=strs.map((s,i)=>OPEN[s]+fr[i]);
-    if(!asc||m.every((x,i)=>i===0||x>m[i-1]))return fr;
+    if((!asc||m.every((x,i)=>i===0||x>m[i-1]))&&comfyOk(strs,fr,false,false))return fr;
     b=Math.min(...fr)+1;
   }
   return null;
@@ -4588,7 +4590,7 @@ function playPower(){
   const shapes=ivvPowerShapes(pwStr,root%12);
   shapes.forEach((sh,i)=>pwTimers.push(setTimeout(()=>{
     flashShapePositions("fbPower",sh.notes.map(n=>[{s:n.s,f:n.f}]),.08);
-    try{strum(sh.notes.map(n=>OPEN[n.s]+n.f),.03);}catch(e){console.warn("Audio no disponible:",e);}
+    try{strum(sh.notes.map(n=>OPEN[n.s]+n.f));}catch(e){console.warn("Audio no disponible:",e);}
   },i*900)));
 }
 /* ---- Blues de 12 compases ---- */
@@ -4768,9 +4770,9 @@ function playBlues(){
       bluesTimers.push(setTimeout(()=>{
         bluesBar=i;renderBluesGrid();renderBluesBoard();
         const m=bluesChordNotes(bar).midis;
-        try{strum(m,.025);}catch(e){console.warn("Audio no disponible:",e);}
+        try{strum(m);}catch(e){console.warn("Audio no disponible:",e);}
       },i*barMs));
-      bluesTimers.push(setTimeout(()=>{try{strum(bluesChordNotes(bar).midis,.025);}catch(e){}},i*barMs+barMs/2));
+      bluesTimers.push(setTimeout(()=>{try{strum(bluesChordNotes(bar).midis);}catch(e){}},i*barMs+barMs/2));
     });
     bluesTimers.push(setTimeout(()=>{if(bluesLoop){bluesTimers=[];pass();}else stopBlues();},v.bars.length*barMs));
   };
@@ -4898,7 +4900,7 @@ function renderCaged(){
       setTimeout(()=>flashShapePositions(cards[idx],notes.map(n=>[n]),.045),idx*1000);
       try{
         const midis=sh.frets.map((f,i)=>f===null?null:OPEN[i]+f).filter(x=>x!==null);
-        midis.forEach((m,i)=>pluck(m,t0+i*0.045,1.0));
+        midis.forEach((m,i)=>pluck(m,t0+i*STRUM_GAP,1.0));
       }catch(e){console.warn("Audio no disponible:",e);}
       t0+=1.0;
     });
@@ -5518,7 +5520,7 @@ document.getElementById("selBuildRoot").onchange=e=>{buildRoot=+e.target.value;r
 document.getElementById("selBuildType").onchange=e=>{buildQ=e.target.value;renderBuilder();};
 document.getElementById("selDimRoot").onchange=e=>{dimRoot=+e.target.value;renderDimSym();};
 document.getElementById("btnDimPlay").onclick=()=>{
-  try{const c=ctx();let t0=c.currentTime;dimShapes.forEach(sh=>{sh.strs.forEach((s,i)=>pluck(OPEN[s]+sh.frets[i],t0+i*0.05,1.0));t0+=1.0;});}
+  try{const c=ctx();let t0=c.currentTime;dimShapes.forEach(sh=>{sh.strs.forEach((s,i)=>pluck(OPEN[s]+sh.frets[i],t0+i*STRUM_GAP,1.0));t0+=1.0;});}
   catch(e){console.warn("Audio no disponible:",e);}
 };
 document.getElementById("btnBuildPlay").onclick=()=>{try{strum(chordMidis(buildRoot,tplByQ(buildQ)));}catch(e){console.warn("Audio no disponible:",e);}};
@@ -5535,7 +5537,7 @@ document.getElementById("btnChordProgPlayAll").onclick=()=>{
     chordProgVoicings.forEach(frets=>{
       if(frets){
         const midis=frets.map((f,i)=>f===null?null:OPEN[i]+f).filter(x=>x!==null);
-        midis.forEach((m,i)=>pluck(m,t0+i*0.03,1.0));
+        midis.forEach((m,i)=>pluck(m,t0+i*STRUM_GAP,1.0));
       }
       t0+=1.0;
     });
@@ -5571,7 +5573,7 @@ document.addEventListener("click",e=>{
     .sort((a,b)=>a.midi-b.midi);
   if(card.classList.contains("chord-card")){ /* una digitación de acorde: suena rasgueada, como acorde */
     dots.forEach(el=>{el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),400);});
-    try{const t=ctx().currentTime;notes.forEach((n,i)=>pluck(n.midi,t+i*.028,1.6));}catch(err){console.warn("Audio no disponible:",err);}
+    try{strum(notes.map(n=>n.midi));}catch(err){console.warn("Audio no disponible:",err);}
     return;
   }
   const gap=.22;
