@@ -823,7 +823,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     </div>
     <div class="card">
       <h3 style="margin-top:0">🎤 Frases con intención</h3>
-      <p style="font-size:13px">Frases cortas de blues con un propósito claro, en lugar de notas al azar de la caja: cada una cuenta algo (una pregunta, una respuesta, una tensión que se resuelve) y usa las blue notes y las notas de paso de las tarjetas anteriores. Se colocan solas en el mástil en la tonalidad que tengas elegida; cambia la zona para tocarlas en graves, medios o agudos.</p>
+      <p style="font-size:13px">Más de 40 frases cortas de blues, ordenadas por función: <b>entradas</b> para empezar, <b>enlaces</b> para saltar de un lick a otro o de un acorde a otro, y <b>cierres</b> para acabar. Cada una tiene un propósito claro, en lugar de notas al azar de la caja: cada una cuenta algo (una pregunta, una respuesta, una tensión que se resuelve) y usa las blue notes y las notas de paso de las tarjetas anteriores. Se colocan solas en el mástil en la tonalidad que tengas elegida; cambia la zona para tocarlas en graves, medios o agudos.</p>
       <div class="controls">
         <select id="selPhrase"></select>
         <select id="selPhraseZone"><option value="0">Zona grave</option><option value="1">Zona media</option><option value="2">Zona aguda</option></select>
@@ -3770,8 +3770,65 @@ const PHRASES=[
  {k:"varp",ch:7,n:"V7 · Arpegio del dominante",on:"Sobre el V7",story:"Marcas el acorde del V con su arpegio (fundamental, 3ª, 5ª y ♭7) subiendo y bajando. La ♭7 del V es la 4ª de la tonalidad.",
   ev:[{o:7,t:"p",d:1},{o:11,t:"p",d:1},{o:14,t:"p",d:1},{o:17,t:"p",d:2},{o:14,t:"p",d:1},{o:11,t:"p",d:1},{o:7,t:"v",d:3}]},
  {k:"vhang",ch:7,n:"V7 · Final colgado en la 5ª",on:"Último compás del blues (V7), para volver a empezar",story:"Subes por la pentatónica con la ♭5 de paso y te quedas sostenido en la 5ª, que es la fundamental del V: el oyente espera que el blues vuelva al I.",
-  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:6,t:"p",d:1},{o:7,t:"v",d:4}]}
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:6,t:"p",d:1},{o:7,t:"v",d:4}]},
+ {k:"cdesc",g:"Cierres y finales",n:"Cierre: bajada por la escala de blues",on:"Final de una frase sobre el I7",story:"De la ♭7 a la tónica pasando por la 5ª, la ♭5 (nota de paso), la 4ª y la ♭3. Es la bajada que cierra más frases de blues: casi todo va ligado y se acaba en la tónica con vibrato.",
+  ev:[{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:6,t:"l",d:1},{o:5,t:"l",d:1},{o:3,t:"l",d:1},{o:0,t:"v",d:4}]},
+ {k:"ccorto",g:"Cierres y finales",n:"Cierre corto: ♭3 → tónica",on:"Final de cualquier frase",story:"Dos notas y a casa: la ♭3 (la nota triste) resuelve en la tónica. Es el punto y final más corto y se puede poner detrás de cualquier lick.",
+  ev:[{o:3,t:"p",d:2},{o:0,t:"v",d:4}]},
+ {k:"c6",g:"Cierres y finales",n:"Cierre de sexta (5ª – 6ª – 5ª – ♭3 – tónica)",on:"Final de frase, blues de club o swing",story:"La 6ª aporta un color alegre, muy de blues de club y de shuffle, antes de bajar a casa: 5ª, 6ª, 5ª, ♭3, tónica.",
+  ev:[{o:7,t:"p",d:1},{o:9,t:"p",d:1},{o:7,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"c3m",g:"Cierres y finales",n:"Cierre rozando la 3ª mayor",on:"Final de frase sobre el I7",story:"Rozas la 3ª mayor (el sonido de acorde mayor) y bajas medio tono a la ♭3 antes de la tónica: suena más dulce y resuelto que el cierre solo con la ♭3. Muy usado en blues y en rock and roll.",
+  ev:[{o:4,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"coct",g:"Cierres y finales",n:"Cierre de octava (de la tónica aguda a la grave)",on:"Final de frase o de solo",story:"Empiezas en la tónica de arriba y bajas por la pentatónica hasta la tónica grave: se nota de lejos que el discurso se ha terminado.",
+  ev:[{o:12,t:"p",d:2},{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"l",d:1},{o:0,t:"v",d:4}]},
+ {k:"cbend",g:"Cierres y finales",n:"Cierre con bend de la 4ª a la 5ª",on:"Final de frase sobre el I7",story:"Doblas la 4ª un tono hasta sonar como la 5ª (el bend más típico de los solos de blues) y bajas por la ♭3 a la tónica.",
+  ev:[{o:5,t:"b",amt:2,d:2},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"cbalanceo",g:"Cierres y finales",n:"Cierre «balanceo» (♭3 – tónica – ♭3 – tónica)",on:"Final de frase",story:"Alternas la ♭3 y la tónica como un péndulo y te quedas en la tónica con vibrato. Es un cierre rítmico, más de baile que de lamento.",
+  ev:[{o:3,t:"p",d:1},{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"cturn",g:"Cierres y finales",n:"Remate del turnaround: tónica – ♭7 grave – tónica",on:"Último compás del blues (I7 o V7)",story:"Para cerrar el esquema entero: subes a la tónica, rebotas en la ♭7 grave y vuelves, sosteniendo la ♭3 antes de dejar la tónica. Deja la sensación de «y otra vez».",
+  ev:[{o:0,t:"p",d:1},{o:-2,t:"p",d:1},{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"ccrom",g:"Cierres y finales",n:"Cierre cromático desde arriba",on:"Final de frase sobre el I7",story:"Bajas por semitonos desde la 4ª hasta la ♭3 (4ª, 3ª mayor, ♭3) y caes en la tónica: las notas de paso rozan la nota mayor pero resuelven en la menor.",
+  ev:[{o:5,t:"p",d:1},{o:4,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"lcrom",g:"Enlaces: saltar de un lick a otro",n:"Enlace cromático a la ♭3 (2ª → ♭3)",on:"Entre dos licks, para entrar en la ♭3",story:"Una nota de paso medio tono por debajo (la 2ª) empuja hacia la ♭3, que es donde suele empezar el siguiente lick.",
+  ev:[{o:2,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"v",d:3}]},
+ {k:"lsub",g:"Enlaces: saltar de un lick a otro",n:"Enlace ascendente por la pentatónica",on:"Para pasar de graves a agudos",story:"Subes tónica, ♭3, 4ª y 5ª y acabas en la ♭7: te dejas arriba, listo para empezar el siguiente lick desde otra caja.",
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:7,t:"p",d:1},{o:10,t:"v",d:3}]},
+ {k:"lbaj",g:"Enlaces: saltar de un lick a otro",n:"Enlace descendente a la zona grave",on:"Para pasar de agudos a graves",story:"Bajas de la tónica de arriba hasta la de abajo por la pentatónica: te deja la mano en los graves, donde se arranca otro lick.",
+  ev:[{o:12,t:"p",d:1},{o:10,t:"p",d:1},{o:7,t:"p",d:1},{o:5,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"p",d:2}]},
+ {k:"lsalto",g:"Enlaces: saltar de un lick a otro",n:"Salto de octava",on:"Para cambiar de caja de un golpe",story:"Tónica grave, salto a la de arriba y bajada de ♭7 a 5ª: cambias de zona del mástil de un golpe y el salto se oye como un gancho.",
+  ev:[{o:0,t:"p",d:1},{o:12,t:"p",d:2},{o:10,t:"p",d:1},{o:7,t:"p",d:2}]},
+ {k:"leco",g:"Enlaces: saltar de un lick a otro",n:"Eco: la misma idea una 4ª más arriba",on:"Enlace hacia el IV7",story:"Repites una célula corta (tónica, ♭3, 4ª) y luego otra vez empezando en la 4ª: subes de zona sin cambiar de idea. Es muy buen puente hacia el cambio al IV.",
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:5,t:"p",d:1},{o:8,t:"p",d:1},{o:10,t:"p",d:1}]},
+ {k:"ltres",g:"Enlaces: saltar de un lick a otro",n:"Enlace en tresillo: ♭3 – 3ª – ♭3",on:"Entre dos licks",story:"Hammer-on de la ♭3 a la 3ª y pull-off de vuelta: una pequeña ondulación que llena el hueco y deja la mano lista en la ♭3.",
+  ev:[{o:3,t:"p",d:1},{o:4,t:"h",d:1},{o:3,t:"l",d:1},{o:0,t:"p",d:2}]},
+ {k:"lseis",g:"Enlaces: saltar de un lick a otro",n:"Ligado 5ª – 6ª – ♭7",on:"Entre dos licks, tempo medio",story:"Hammer-on de la 5ª a la 6ª y a la ♭7 sin volver a picar: suave y fluido, y deja la mano arriba para el siguiente lick.",
+  ev:[{o:7,t:"p",d:1},{o:9,t:"h",d:1},{o:10,t:"h",d:1},{o:7,t:"l",d:2}]},
+ {k:"lb5",g:"Enlaces: saltar de un lick a otro",n:"La ♭5 como bisagra",on:"Entre dos licks de la caja",story:"Tocas la 4ª, la ♭5 y la 5ª seguidas como paso a la caja de arriba. La ♭5 no se queda: cruzas por ella y sigues.",
+  ev:[{o:5,t:"p",d:1},{o:6,t:"p",d:1},{o:7,t:"p",d:1},{o:10,t:"p",d:1},{o:7,t:"v",d:3}]},
+ {k:"lcol",g:"Enlaces: saltar de un lick a otro",n:"Enlace colgado en la ♭7",on:"Antes de que cambie el acorde",story:"Subes y te sostienes en la ♭7 con vibrato: es una nota abierta, que pide continuación. Perfecto para dejar la frase en el aire y empezar otra.",
+  ev:[{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:7,t:"p",d:1},{o:10,t:"v",d:4}]},
+ {k:"ai2iv",g:"Enlaces entre acordes (I – IV – V)",n:"I → IV: la 3ª del I a la fundamental del IV",on:"Final del compás 4, antes del cambio al IV7",story:"Un movimiento de medio tono: la 3ª del I resuelve a la fundamental del IV. El cambio de acorde se oye en la melodía antes de que llegue.",
+  ev:[{o:7,t:"p",d:1},{o:4,t:"p",d:1},{o:5,t:"v",d:4}]},
+ {k:"aiv2i",g:"Enlaces entre acordes (I – IV – V)",ch:5,n:"IV → I por la ♭3 (nota común)",on:"Final del compás 6, antes de volver al I7",story:"La ♭3 de la tonalidad es la ♭7 del IV y también la ♭3 del I: está en los dos acordes. La dejas sonar y el cambio se oye por debajo, sin salto.",
+  ev:[{o:8,t:"p",d:1},{o:7,t:"p",d:1},{o:3,t:"v",d:4}]},
+ {k:"ai2v",g:"Enlaces entre acordes (I – IV – V)",ch:7,n:"I → V: subir a la 3ª del V",on:"Compás 8, antes de llegar al V7",story:"Subes por la 5ª, la 6ª y llegas a la 3ª del V (la sensible, la 7ª mayor de la tonalidad): tira hacia la tónica y pide que llegue el V.",
+  ev:[{o:7,t:"p",d:1},{o:9,t:"p",d:1},{o:11,t:"p",d:2}]},
+ {k:"av2i",g:"Enlaces entre acordes (I – IV – V)",ch:7,n:"V → I: la ♭7 del V baja a la 3ª del I",on:"Compás 12 (V7), al volver al I7",story:"La ♭7 del V (la 4ª de la tonalidad) baja medio tono a la 3ª del I: es el movimiento de resolución más corto que hay entre el dominante y la tónica. Después cierras en la tónica.",
+  ev:[{o:5,t:"p",d:1},{o:4,t:"p",d:1},{o:0,t:"v",d:4}]},
+ {k:"ncorta",g:"Entradas: cómo empezar una frase",n:"Entrada con la ♭7 grave",on:"Anacrusa: antes del primer tiempo",story:"Empiezas desde abajo, en la ♭7 grave, y subes: la nota grave da un «arranque» y la frase salta con fuerza.",
+  ev:[{o:-2,t:"p",d:1},{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:2}]},
+ {k:"ninsist",g:"Entradas: cómo empezar una frase",n:"Entrada con una nota insistente",on:"Para empezar con ritmo",story:"Repites la ♭3 como un gancho rítmico (el truco del blues rock) antes de abrir la frase: el ritmo llama la atención antes que la nota.",
+  ev:[{o:3,t:"p",d:1},{o:3,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:3}]},
+ {k:"nb5",g:"Entradas: cómo empezar una frase",n:"Entrada con la ♭5",on:"Para empezar con sabor",story:"Empezar en la blue note más oscura y resolver en la 4ª y la ♭3 es un arranque con mucho carácter: «aquí empieza el blues».",
+  ev:[{o:6,t:"p",d:1},{o:5,t:"l",d:1},{o:3,t:"l",d:1},{o:0,t:"v",d:3}]},
+ {k:"npreg",g:"Entradas: cómo empezar una frase",n:"Entrada: la pregunta corta",on:"Primera mitad de una pareja pregunta-respuesta",story:"Tres notas ascendentes que se quedan colgadas en la 4ª: pide respuesta. Se combina con la respuesta corta.",
+  ev:[{o:0,t:"p",d:1},{o:3,t:"p",d:1},{o:5,t:"p",d:2}]},
+ {k:"nresp",g:"Entradas: cómo empezar una frase",n:"Entrada: la respuesta corta",on:"Segunda mitad de una pareja pregunta-respuesta",story:"Contesta a la pregunta: baja de la 4ª a la ♭3 y a la tónica. Es la mitad que cierra la idea.",
+  ev:[{o:5,t:"p",d:1},{o:3,t:"p",d:1},{o:0,t:"v",d:3}]}
 ];
+const PH_GROUPS=["Frases base (sobre el I7)","Sobre el IV7","Sobre el V7 y el turnaround","Entradas: cómo empezar una frase","Enlaces: saltar de un lick a otro","Enlaces entre acordes (I – IV – V)","Cierres y finales"];
+const PH_OLDG={ivgrito:1,iv7:1,iv2i:1,vwalk:2,valt:2,varp:2,vhang:2};
+PHRASES.forEach(x=>{if(!x.g)x.g=PH_GROUPS[PH_OLDG[x.k]||0];});
 let phraseK="grito",phraseZone=1;
 const PH_DEG=["fund.","♭2","2ª","♭3","3ª","4ª","♭5","5ª","♭6","6ª","♭7","7ª"];
 function phraseBuild(){
@@ -3792,7 +3849,7 @@ function phraseBuild(){
 }
 function renderPhrases(){
   const sp=document.getElementById("selPhrase");if(!sp)return;
-  sp.innerHTML="";PHRASES.forEach(x=>sp.add(new Option(x.n,x.k)));sp.value=phraseK;
+  sp.innerHTML="";PH_GROUPS.forEach(g=>{const og=document.createElement("optgroup");og.label=g;PHRASES.filter(x=>x.g===g).forEach(x=>og.appendChild(new Option(x.n,x.k)));if(og.children.length)sp.appendChild(og);});sp.value=phraseK;
   document.getElementById("selPhraseZone").value=String(phraseZone);
   sp.onchange=e=>{phraseK=e.target.value;renderPhrases();};
   document.getElementById("selPhraseZone").onchange=e=>{phraseZone=+e.target.value;renderPhrases();};
