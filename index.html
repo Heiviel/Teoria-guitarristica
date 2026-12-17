@@ -191,6 +191,11 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mdot.openn{width:16px;height:16px;margin:-8px 0 0 -8px;font-size:8px}
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
+.card>:is(h2,h3):first-child:not(.help-jump){cursor:pointer;user-select:none}
+.card>:is(h2,h3):first-child:not(.help-jump)::after{content:"▾";float:right;font-size:.75em;opacity:.55;padding-left:12px}
+.card>:is(h2,h3):first-child:not(.help-jump):hover::after{opacity:1;color:var(--brass)}
+.card.card-folded>:not(:first-child){display:none!important}
+.card.card-folded>:is(h2,h3):first-child::after{content:"▸"}
 .pg-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;margin:12px 0}
 .pg-chip{background:var(--surface2);border:1px solid var(--line);border-top:4px solid var(--fc,var(--line));border-radius:10px;padding:9px 10px;text-align:left;color:var(--ivory);cursor:pointer}
 .pg-chip:hover{border-color:var(--teal);border-top-color:var(--fc,var(--teal))}
@@ -974,6 +979,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <span class="muted" style="font-size:12px">Cambia la tónica en la barra de arriba y todo se transporta.</span>
         <div class="seg" id="pgTempoSeg" aria-label="Velocidad"><button data-v="slow">Lento</button><button data-v="mid" class="on">Normal</button><button data-v="fast">Rápido</button></div>
         <button class="btn" id="pgLoopBtn" aria-pressed="false">🔁 Repetir</button>
+        <button class="btn" id="pgFoldAll" title="Plegar o desplegar todas las secciones">⊟ Plegar todo</button>
       </div>
     </div>
     <div class="card">
@@ -2507,10 +2513,38 @@ function pgLib(){
    S("Smells Like Teen Spirit · Nirvana","min",[pc(0,"5","i5"),pc(5,"5","iv5"),pc(3,"5","♭III5"),pc(8,"5","♭VI5")],
     "Con power chords (sin tercera) no se oye si es mayor o menor: queda sólo la fundamental y la quinta. Los cuatro acordes salen de la escala menor, y la distorsión hace el resto.","Original en Fa menor · riff principal."),
    S("Sultans of Swing · Dire Straits","min",[pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(7,"maj","V")],
-    "De nuevo la cadencia andaluza: el bajo baja por grados (Re – Do – Si♭ – La) hasta el V mayor. El mismo esqueleto que Hit the Road Jack, pero con el sonido limpio y el fraseo de Knopfler encima.","Original en Re menor · estrofa.")
+    "De nuevo la cadencia andaluza: el bajo baja por grados (Re – Do – Si♭ – La) hasta el V mayor. El mismo esqueleto que Hit the Road Jack, pero con el sonido limpio y el fraseo de Knopfler encima.","Original en Re menor · estrofa."),
+   S("Take the A Train · Duke Ellington","maj",[pc(0,"maj7","Imaj7"),pc(2,"7","II7"),pc(2,"m7","ii7"),pc(7,"7","V7"),pc(0,"maj7","Imaj7")],
+    "El II7 (Re7 en Do) lleva el F♯ de su tercera, que es la 4ª aumentada de la tonalidad: un color lidio muy reconocible, el sello de este tema. Después viene un ii–V–I normal que cae a casa.","Original en Do mayor · tema A."),
+   S("Satin Doll · Duke Ellington","maj",[pc(2,"m7","ii7"),pc(7,"7","V7"),pc(4,"m7","iii7"),pc(9,"7","VI7"),pc(9,"m7","vi7"),pc(2,"7","II7"),pc(8,"m7","♭vi7"),pc(1,"7","♭II7"),pc(0,"maj7","Imaj7")],
+    "Una cadena de ii–V que va cambiando de tono: Rem7–Sol7 lleva a Do, Mim7–La7 a Re, Lam7–Re7 a Sol. El final, La♭m7–Re♭7, es una sustitución de tritono que cae por semitono al Do.","Original en Do mayor · tema A."),
+   S("All the Things You Are · Jerome Kern","maj",[pc(9,"m7","vi7"),pc(2,"m7","ii7"),pc(7,"7","V7"),pc(0,"maj7","Imaj7"),pc(5,"maj7","IVmaj7")],
+    "Los primeros acordes son una cadena de quintas descendentes: vi–ii–V–I–IV. Parece sencillo, pero la canción cambia de tonalidad cada pocos compases, por eso es un reto clásico en las jam sessions.","Original en La♭ mayor · primeros compases."),
+   S("Blue Bossa · Kenny Dorham","min",[pc(0,"m7","i7"),pc(5,"m7","iv7"),pc(2,"m7b5","iiø7"),pc(7,"7","V7"),pc(0,"m7","i7"),pc(3,"m7","ii7 (de ♭II)"),pc(8,"7","V7 (de ♭II)"),pc(1,"maj7","♭IImaj7"),pc(2,"m7b5","iiø7"),pc(7,"7","V7"),pc(0,"m7","i7")],
+    "Un ii–V–i menor, y a mitad una visita al ♭II (Re♭maj7) preparada con su propio ii–V: una excursión de un semitono hacia arriba. Después otro ii–V–i te devuelve a casa.","Original en Do menor · tema."),
+   S("Misty · Erroll Garner","maj",[pc(0,"maj7","Imaj7"),pc(7,"m7","v7 (de IV)"),pc(0,"7","I7 (de IV)"),pc(5,"maj7","IVmaj7"),pc(5,"m7","iv7"),pc(10,"7","♭VII7"),pc(0,"maj7","Imaj7")],
+    "Si♭m7–Mi♭7 es un ii–V que apunta al IV (La♭maj7). Después el IV mayor se vuelve menor (La♭m7), y con Re♭7 regresa al I: el cambio de «IV mayor a IV menor» es el giro emocional de la melodía.","Original en Mi♭ mayor · tema."),
+   S("Garota de Ipanema · Tom Jobim","maj",[pc(0,"maj7","Imaj7"),pc(2,"7","II7"),pc(2,"m7","ii7"),pc(1,"7","♭II7"),pc(0,"maj7","Imaj7")],
+    "El II7 lleva al ii, y el ♭II7 es una sustitución de tritono que cae por semitono al I. Los dominantes que «resbalan» así, de semitono en semitono, son el sonido de la bossa nova.","Original en Fa mayor · tema."),
+   S("So What · Miles Davis","min",[pc(0,"m7","i7"),pc(1,"m7","♭ii7")],
+    "Jazz modal: en lugar de cambios de acorde, sólo dos acordes menores a un semitono. 16 compases sobre el primero, 8 sobre el segundo y vuelta. La música gira en torno a una escala, no a un recorrido de acordes.","Original en Re dórico · forma AABA de 32 compases."),
+   S("Take Five · Dave Brubeck","min",[pc(0,"m7","i7"),pc(7,"m7","v7")],
+    "Dos acordes menores que se alternan, sin dominantes: la armonía es sólo un balanceo. Lo que lo hace único es el compás de 5/4.","Original en Mi♭ menor · vamp de piano."),
+   S("I Got Rhythm · George Gershwin","maj",[pc(0,"maj","I"),pc(9,"7","VI7"),pc(2,"m7","ii7"),pc(7,"7","V7")],
+    "La «vuelta» I–VI7–ii–V: la base de los «rhythm changes». Cientos de temas de jazz se escribieron sobre estos cuatro acordes.","Original en Si♭ mayor · tema A."),
+   S("Wagon Wheel · Old Crow Medicine Show","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(9,"min","vi"),pc(5,"maj","IV")],
+    "Una vez más I–V–vi–IV, pero en clave folk-country: rasgueo con cejilla y voz cruda. Es el ejemplo de que el mismo bucle cambia por completo con el ritmo y el timbre.","Original en Sol mayor · estrofa."),
+   S("Ring of Fire · Johnny Cash","maj",[pc(0,"maj","I"),pc(5,"maj","IV"),pc(0,"maj","I"),pc(7,"maj","V")],
+    "I–IV–I–V: el país de siempre. Las trompetas mariachi tocan encima, pero los acordes son tres. El V sin séptima suena abierto y vuelve al I como una pregunta que se contesta sola.","Original en Sol mayor · estrofa."),
+   S("Jolene · Dolly Parton","min",[pc(0,"min","i"),pc(3,"maj","♭III"),pc(10,"maj","♭VII"),pc(0,"min","i")],
+    "i – ♭III – ♭VII – i: los acordes salen de la escala menor natural y no hay dominante, así que gira sin resolver con fuerza. Con el arpegio de guitarra repetido es una obsesión musical.","Original en Do♯ menor / La menor · estrofa."),
+   S("Oye Como Va · Santana","min",[pc(0,"m7","i7"),pc(5,"7","IV7")],
+    "Un vamp de dos acordes: Am7 – D7. El IV7 (dominante sobre la 4ª) es el sonido dórico: una menor con la 6ª mayor. Sobre estos dos acordes se improvisa con la escala dórica.","Original en La menor (dórico) · todo el tema."),
+   S("La Isla Bonita · Madonna","min",[pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(10,"maj","♭VII")],
+    "El mismo patrón i–♭VII–♭VI–♭VII que All Along the Watchtower: sin cadencia, circular, con aire de baile latino. Con otro ritmo el mismo esqueleto suena a otra música.","Original en La menor · estrofa.")
 
    ]};
-  const G={"Let It Be":"pop","Hey Jude":"pop","Hallelujah":"pop","Knockin' on Heaven's Door":"rock","Hotel California":"rock","Creep":"rock","Zombie":"rock","All Along the Watchtower":"rock","House of the Rising Sun":"folk","Hit the Road Jack":"folk","Sweet Home Alabama":"rock","Hey Joe":"rock","Canon en Re":"pop","Autumn Leaves":"jazz","Fly Me to the Moon":"jazz","Johnny B. Goode":"blues","Imagine":"pop","Yesterday":"pop","Stand By Me":"pop","No Woman, No Cry":"pop","Viva la Vida":"pop","Shape of You":"pop","Despacito":"pop","Perfect":"pop","Riptide":"pop","Don't Stop Believin'":"rock","With or Without You":"rock","Back in Black":"rock","Bad Moon Rising":"rock","Wild Thing":"rock","Louie Louie":"rock","Smells Like Teen Spirit":"rock","Sultans of Swing":"rock"};
+  const G={"Let It Be":"pop","Hey Jude":"pop","Hallelujah":"pop","Knockin' on Heaven's Door":"rock","Hotel California":"rock","Creep":"rock","Zombie":"rock","All Along the Watchtower":"rock","House of the Rising Sun":"folk","Hit the Road Jack":"folk","Sweet Home Alabama":"rock","Hey Joe":"rock","Canon en Re":"pop","Autumn Leaves":"jazz","Fly Me to the Moon":"jazz","Johnny B. Goode":"blues","Imagine":"pop","Yesterday":"pop","Stand By Me":"pop","No Woman, No Cry":"pop","Viva la Vida":"pop","Shape of You":"pop","Despacito":"pop","Perfect":"pop","Riptide":"pop","Don't Stop Believin'":"rock","With or Without You":"rock","Back in Black":"rock","Bad Moon Rising":"rock","Wild Thing":"rock","Louie Louie":"rock","Smells Like Teen Spirit":"rock","Sultans of Swing":"rock","Take the A Train":"jazz","Satin Doll":"jazz","All the Things You Are":"jazz","Blue Bossa":"jazz","Misty":"jazz","Garota de Ipanema":"jazz","So What":"jazz","Take Five":"jazz","I Got Rhythm":"jazz","Wagon Wheel":"folk","Ring of Fire":"folk","Jolene":"folk","Oye Como Va":"folk","La Isla Bonita":"folk"};
   L.songs.items.forEach(it=>{it.g=G[it.n.split(" · ")[0]]||"pop";});
   return {songs:L.songs,...L};
 }
@@ -5255,10 +5289,16 @@ document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button"
 {const tb=document.querySelector(".topbar"),setH=()=>document.documentElement.style.setProperty("--topbar-h",(getComputedStyle(tb).position==="sticky"?Math.round(tb.getBoundingClientRect().height):0)+"px");
  setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(tb);window.addEventListener("resize",setH);}
 document.getElementById("pgTempoSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgTempo=b.dataset.v;pgStop();renderProgresiones();};
+document.getElementById("pgFoldAll").onclick=e=>{const cs=[...document.querySelectorAll("#tab-progresiones .card")].slice(1);const fold=cs.some(c=>!c.classList.contains("card-folded"));cs.forEach(c=>c.classList.toggle("card-folded",fold));e.currentTarget.textContent=fold?"⊞ Desplegar todo":"⊟ Plegar todo";};
 document.getElementById("pgLoopBtn").onclick=()=>{pgLoop=!pgLoop;renderProgresiones();};
 document.getElementById("pgModeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgMin=b.dataset.v==="min";pgStop();renderProgresiones();};
 document.getElementById("pgGenreSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgGenre=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
 document.getElementById("pgStyleSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgStyle=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
+{const FH=".card>:is(h2,h3):first-child:not(.help-jump)";
+ const fold=h=>{const c=h.parentElement,f=c.classList.toggle("card-folded");h.setAttribute("aria-expanded",f?"false":"true");};
+ document.querySelectorAll(FH).forEach(h=>{h.setAttribute("role","button");h.tabIndex=0;h.setAttribute("aria-expanded","true");});
+ document.addEventListener("click",e=>{const h=e.target.closest(FH);if(!h||e.target.closest("button,select,input,a"))return;fold(h);});
+ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(FH)){e.preventDefault();fold(e.target);}});}
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
