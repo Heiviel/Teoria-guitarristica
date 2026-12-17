@@ -109,6 +109,11 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .dot.openn{box-shadow:0 0 0 3px rgba(237,230,214,.55),0 1px 4px rgba(0,0,0,.5)}
 .dot.dim2{opacity:.28}
 .dot.flash{box-shadow:0 0 0 4px #fff,0 0 14px 4px rgba(255,255,255,.7);transform:translate(-50%,-50%) scale(1.22);z-index:6}
+.dot.fx-bend{animation:dotBend .16s ease-out forwards}
+@keyframes dotBend{to{transform:translate(-50%,calc(-50% - var(--bend,10px))) scale(1.22)}}
+.dot.fx-vib{animation:dotVib .09s ease-in-out infinite alternate}
+@keyframes dotVib{from{transform:translate(-50%,calc(-50% - 3px)) scale(1.22)}to{transform:translate(-50%,calc(-50% + 3px)) scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.dot.fx-bend,.dot.fx-vib{animation:none}}
 .mini-fb .mdot.flash{box-shadow:0 0 0 3px #fff,0 0 12px 3px rgba(255,255,255,.7);transform:scale(1.25);z-index:7}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -3960,13 +3965,17 @@ function renderPhrases(){
       cl.forEach(c=>{const mm=chordMidis((root%12+c.ch)%12,tplByQ(c.q));
         if(c.at===0)strum(mm);else mm.forEach((m,k)=>pluck(m,now+c.at*u+k*STRUM_GAP,STRUM_DUR));});
       phraseTimers.forEach(clearTimeout);phraseTimers=[];
-      el.querySelectorAll(".dot.flash").forEach(d=>d.classList.remove("flash"));
+      el.querySelectorAll(".dot.flash,.dot.fx-bend,.dot.fx-vib").forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));
       place.forEach((x,i)=>{const e=ph.ev[i],dur=e.d*u,tc=tech[i];
         pluckExpressive(x.m,now+t,dur*.95,tc==="p"?"pick":tc==="l"?"pull":tc==="h"?"hammer":tc==="b"?"bend":"vibrato",e.amt||1);
         /* la nota se ilumina en el mástil justo mientras suena */
         const on=(1.1+t)*1000,off=on+dur*950;
-        phraseTimers.push(setTimeout(()=>{el.querySelectorAll(".dot.flash").forEach(d=>d.classList.remove("flash"));el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`).forEach(d=>d.classList.add("flash"));},on));
-        phraseTimers.push(setTimeout(()=>{el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`).forEach(d=>d.classList.remove("flash"));},off));
+        const dots=()=>el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`);
+        const clear=()=>el.querySelectorAll(".dot.flash,.dot.fx-bend,.dot.fx-vib").forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));
+        phraseTimers.push(setTimeout(()=>{clear();dots().forEach(d=>{d.classList.add("flash");
+          if(tc==="b"){d.style.setProperty("--bend",(9*Math.ceil(e.amt||1))+"px");d.classList.add("fx-bend");}});},on));
+        if(tc==="v")phraseTimers.push(setTimeout(()=>dots().forEach(d=>d.classList.add("fx-vib")),on+dur*350)); /* el vibrato del audio arranca al 35 % de la nota */
+        phraseTimers.push(setTimeout(()=>{dots().forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));},off));
         t+=dur;});
     }catch(err){console.warn("Audio no disponible:",err);}
   };
