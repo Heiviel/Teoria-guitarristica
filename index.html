@@ -4273,7 +4273,7 @@ function voicingBoxHTML(v,tpl){
   const start=hasOpen?0:(fretted.length?Math.min(...fretted):1);
   const end=Math.max(hasOpen?3:start+3,fretted.length?Math.max(...fretted):start);
   const title=`Raíz en la ${N-v.bass}ª · ${hasOpen?"posición abierta":"traste "+v.pos}`;
-  return miniFretboardHTML(title,{start,end},rows,false,detectBarreGroups(v.frets));
+  return miniFretboardHTML(title,{start,end},rows,false,detectBarreGroups(v.frets)).replace('class="mini-fb-card"','class="mini-fb-card chord-card"');
 }
 function renderBuilder(){
   const sr2=document.getElementById("selBuildRoot");sr2.innerHTML="";
@@ -5546,6 +5546,11 @@ document.addEventListener("click",e=>{
   if(!dots.length)return;
   const notes=dots.map(el=>({s:+el.dataset.s,f:+el.dataset.f,midi:OPEN[+el.dataset.s]+ +el.dataset.f}))
     .sort((a,b)=>a.midi-b.midi);
+  if(card.classList.contains("chord-card")){ /* una digitación de acorde: suena rasgueada, como acorde */
+    dots.forEach(el=>{el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),400);});
+    try{const t=ctx().currentTime;notes.forEach((n,i)=>pluck(n.midi,t+i*.028,1.6));}catch(err){console.warn("Audio no disponible:",err);}
+    return;
+  }
   const gap=.22;
   notes.forEach((n,i)=>{
     setTimeout(()=>{
