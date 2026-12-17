@@ -3973,7 +3973,8 @@ function renderPhrases(){
         const dots=()=>el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`);
         const clear=()=>el.querySelectorAll(".dot.flash,.dot.fx-bend,.dot.fx-vib").forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));
         phraseTimers.push(setTimeout(()=>{clear();dots().forEach(d=>{d.classList.add("flash");
-          if(tc==="b"){d.style.setProperty("--bend",(9*Math.ceil(e.amt||1))+"px");d.classList.add("fx-bend");}});},on));
+          if(tc==="b"){/* regla de la guitarra: en las cuerdas agudas (1ª-3ª) el bend se empuja hacia la 6ª cuerda; en las graves, hacia la 1ª */
+          d.style.setProperty("--bend",((x.s>=OPEN.length/2?-1:1)*9*Math.ceil(e.amt||1))+"px");d.classList.add("fx-bend");}});},on));
         if(tc==="v")phraseTimers.push(setTimeout(()=>dots().forEach(d=>d.classList.add("fx-vib")),on+dur*350)); /* el vibrato del audio arranca al 35 % de la nota */
         phraseTimers.push(setTimeout(()=>{dots().forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));},off));
         t+=dur;});
