@@ -2628,7 +2628,9 @@ function pgPianoShow(c,m){
   const box=document.getElementById("pgPiano");if(!box)return;
   const x=pgInfo(c,m),col=PG_FN[x.fn].c,base=60+(((x.rt-60)%12)+12)%12,keys=new Map();
   x.tpl.iv.forEach((v,i)=>{const mm=base+v;if(mm<=83)keys.set(mm,{color:col,label:nmS(mm%12)});});
-  box.innerHTML=pianoSVG(keys,60,83)+`<div class="pn-cap">🎹 ${x.name}: ${[...keys.keys()].map(k=>nmS(k%12)).join(" – ")} · <span style="color:${col}">${PG_FN[x.fn].n}</span></div>`;
+  box.innerHTML=pianoSVG(keys,60,83)+`<div class="pn-cap">🎹 ${x.name}: ${[...keys.keys()].map(k=>nmS(k%12)).join(" – ")} · <span style="color:${col}">${PG_FN[x.fn].n}</span> · pulsa el piano para oírlo</div>`;
+  box.style.cursor="pointer";box.title="Pulsa para oír el acorde";
+  box.onclick=()=>{try{const t=ctx().currentTime;[...keys.keys()].forEach(k=>pluck(k-12,t,1.6));}catch(e){}};
 }
 function renderProgresiones(){
   const mname=m=>m==="min"?"menor":m==="blues"?"(blues)":"mayor";
