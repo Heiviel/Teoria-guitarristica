@@ -206,6 +206,11 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .pg-chip .rn{font-family:'Fraunces',serif;font-size:17px;font-weight:700}
 .pg-chip .nm{font-size:12px;opacity:.85;margin-top:2px}
 .pg-chip.now{background:var(--brass);color:var(--bg)}
+.pg-top{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.pg-top-l{flex:1 1 360px;min-width:0}
+.pg-top-r{flex:0 1 340px;min-width:240px}
+.pg-top-r .minipiano{margin:0}
+.pg-feel{font-size:12px;color:var(--muted);margin:4px 0 0}
 .pg-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
 .pg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
 .pg-mini{padding:12px 0;border-top:1px solid var(--line)}
@@ -1752,7 +1757,7 @@ function positionWindows(pcsOverride){
 }
 
 /* ================= AUDIO ================= */
-let ACtx=null, master=null;
+let ACtx=null, master=null, OUTN=null; /* OUTN: salida alternativa (para poder callar un ritmo programado) */
 function ctx(){ if(!ACtx){ACtx=new (window.AudioContext||window.webkitAudioContext)(); master=ACtx.createGain(); master.gain.value=1; master.connect(ACtx.destination);} if(ACtx.state==="suspended")ACtx.resume(); return ACtx; }
 /* Karplus-Strong: cuerda pulsada por modelado físico (ruido filtrado en un bucle de retardo).
    Mucho más parecido a una guitarra real que osciladores puros, sin necesidad de muestras. */
@@ -1783,7 +1788,7 @@ function pluck(midi,t,dur=1.2){
   g.gain.setValueAtTime(0.85,t);
   g.gain.setValueAtTime(0.85,t+dur*0.55);
   g.gain.linearRampToValueAtTime(0.0001,t+dur+0.25);
-  src.connect(g);g.connect(master);
+  src.connect(g);g.connect(OUTN||master);
   src.start(t);src.stop(t+dur+0.3);
 }
 /* Versión con técnica: ligados más suaves (menos ataque), bend real (rampa de playbackRate)
@@ -2306,24 +2311,76 @@ function pgChipsHTML(chs,m,id){
 }
 function pgStop(){
   pgTimers.forEach(clearTimeout);pgTimers=[];
+  if(pgBus){try{pgBus.gain.setTargetAtTime(0,ACtx.currentTime,.03);}catch(e){}pgBus=null;}
   document.querySelectorAll("#tab-progresiones .pg-chip.now").forEach(x=>x.classList.remove("now"));
-  document.querySelectorAll("#tab-progresiones .pg-play.playing").forEach(b=>{b.classList.remove("playing");b.textContent="▶ Escuchar";});
+  document.querySelectorAll("#tab-progresiones .pg-play.playing").forEach(b=>{b.classList.remove("playing");b.textContent=b.dataset.lbl||"▶ Escuchar";});
 }
-function pgStrum(c,m){const x=pgInfo(c,m);try{strum(chordMidis(x.rt,x.tpl));}catch(e){console.warn("Audio no disponible:",e);}}
+
+/* ---- ritmo de cada canción: bajo, rasgueo y batería sencilla ---- */
+let pgBus=null,_noiseBuf=null;
+function noiseBuf(c){if(!_noiseBuf){const n=c.sampleRate*0.5|0;_noiseBuf=c.createBuffer(1,n,c.sampleRate);const d=_noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}return _noiseBuf;}
+function pgDrum(kind,t){
+  const c=ctx(),out=OUTN||master;
+  if(kind==="k"){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+.22);return;}
+  const sn=kind==="s",s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),d=sn?.16:.045;
+  s.buffer=noiseBuf(c);f.type="highpass";f.frequency.value=sn?1500:7000;
+  g.gain.setValueAtTime(sn?.45:.16,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+d+.02);
+}
+/* cada patrón = una cuadrícula de corcheas por acorde. Fichas: c rasgueo abajo · u rasgueo arriba · m power chord corto (apagado) · p power chord · bN bajo (0 fundamental, 1 tercera, 2 quinta) · aN nota de arpegio · k bombo · s caja · h charles/ride */
+const PG_PAT={
+ piano:["b0 c","","c","","c","","c",""],
+ pulse:["b0 c k h","c h","c s h","c h","b0 c k h","c h","c s h","c h"],
+ rock:["m k h","m h","m s h","m h","m k h","m h","m s h","m h"],
+ strum:["c k","","c s","u","","u","c s","u"],
+ arp:["a0 b0","a1","a2","a3","a2","a3","a1","a2"],
+ swing:["b0 x h","","b1 x","h","b2 x h","","b1 x","h"],
+ shuffle:["p k h","","m h","p","p s h","","m h","p"],
+ bossa:["b0 c h","h","h","c h","b2 h","h","c h","h"],
+ reggae:["b0 h","","m h","","b0 k s h","","m h",""],
+ latin:["b0 c k h","h","h","c h","b2 k h","h","c s h","h"],
+ five:["b0 c k h","h","","h","c s h","h","b0 c k h","h","c s h","h"]
+};
+const PG_SWING={swing:1,shuffle:1,five:0};
+const PG_FEEL_N={piano:"balada de piano",pulse:"pop con pulso",rock:"rock con power chords",strum:"rasgueo de guitarra",arp:"arpegio",swing:"swing de jazz",shuffle:"shuffle (ritmo ternario)",bossa:"bossa nova",reggae:"reggae",latin:"latino",five:"compás de 5/4"};
+const PG_FEEL_SONG={"Let It Be":"piano","Hey Jude":"piano","Hallelujah":"arp","Knockin' on Heaven's Door":"strum","Hotel California":"arp","Creep":"rock","Zombie":"rock","All Along the Watchtower":"strum","House of the Rising Sun":"arp","Hit the Road Jack":"piano","Sweet Home Alabama":"rock","Hey Joe":"strum","Canon en Re":"arp","Autumn Leaves":"swing","Fly Me to the Moon":"swing","Johnny B. Goode":"shuffle","Imagine":"piano","Yesterday":"arp","Stand By Me":"strum","No Woman, No Cry":"reggae","Viva la Vida":"pulse","Shape of You":"pulse","Despacito":"latin","Perfect":"arp","Riptide":"strum","Don't Stop Believin'":"pulse","With or Without You":"pulse","Back in Black":"rock","Bad Moon Rising":"strum","Wild Thing":"rock","Louie Louie":"rock","Smells Like Teen Spirit":"rock","Sultans of Swing":"strum","Take the A Train":"swing","Satin Doll":"swing","All the Things You Are":"swing","Blue Bossa":"bossa","Misty":"piano","Garota de Ipanema":"bossa","So What":"swing","Take Five":"five","I Got Rhythm":"swing","Wagon Wheel":"strum","Ring of Fire":"strum","Jolene":"arp","Oye Como Va":"latin","La Isla Bonita":"latin"};
+const PG_FEEL_STYLE={pop:"pulse",rock:"rock",blues:"shuffle",folk:"strum",jazz:"swing"};
+function pgGroove(c,m,feel,secs){
+  const x=pgInfo(c,m),ct=ctx(),pat=PG_PAT[feel]||PG_PAT.piano,n=pat.length,st=secs/n,sw=PG_SWING[feel]?st*.33:0;
+  if(!pgBus){pgBus=ct.createGain();pgBus.connect(master);}
+  const mids=chordMidis(x.rt,x.tpl),bass=40+((x.rt-40)%12+12)%12,iv=x.tpl.iv,t0=ct.currentTime+.03;
+  OUTN=pgBus;
+  try{
+    pat.forEach((cell,i)=>{ if(!cell)return;
+      const t=t0+i*st+(i%2?sw:0);
+      cell.split(" ").forEach(tk=>{
+        const k=tk[0],N=+tk.slice(1)||0;
+        if(k==="c")mids.forEach((mm,j)=>pluck(mm,t+j*.014,.9));
+        else if(k==="x")mids.forEach((mm,j)=>pluck(mm,t+j*.01,.25));
+        else if(k==="u")mids.slice(-3).reverse().forEach((mm,j)=>pluck(mm,t+j*.012,.35));
+        else if(k==="m"||k==="p"){const d=k==="m"?.13:.6;[bass,bass+7,bass+12].forEach((mm,j)=>pluck(mm,t+j*.008,d));}
+        else if(k==="b")pluck(bass+(iv[N]||0),t,.5);
+        else if(k==="a")pluck(mids[N%mids.length]+(N>=mids.length?12:0),t,1.1);
+        else if(k==="k"||k==="s"||k==="h")pgDrum(k,t);
+      });
+    });
+  }finally{OUTN=null;}
+}
+function pgStrum(c,m,hook){hook&&hook(c,m);const x=pgInfo(c,m);try{strum(chordMidis(x.rt,x.tpl));}catch(e){console.warn("Audio no disponible:",e);}}
 /* Reproduce una lista de acordes resaltando su ficha dentro de `box` */
-function pgPlay(btn,chs,m,box){
+function pgPlay(btn,chs,m,box,hook,feel){
   if(btn&&btn.classList.contains("playing")){pgStop();return;}
   pgStop();
-  if(btn){btn.classList.add("playing");btn.textContent="■ Parar";}
+  if(btn){btn.classList.add("playing");btn.dataset.lbl=btn.dataset.lbl||btn.textContent;btn.textContent="■ Parar";}
   const ms=PG_MS[pgTempo],chips=box?[...box.querySelectorAll(".pg-chip")]:[];
   const run=()=>{
-    chs.forEach((c,i)=>pgTimers.push(setTimeout(()=>{chips.forEach(x=>x.classList.remove("now"));if(chips[i])chips[i].classList.add("now");pgStrum(c,m);},i*ms)));
+    chs.forEach((c,i)=>pgTimers.push(setTimeout(()=>{chips.forEach(x=>x.classList.remove("now"));if(chips[i])chips[i].classList.add("now");if(feel){hook&&hook(c,m);try{pgGroove(c,m,feel,ms/1000);}catch(e){console.warn(e);}}else pgStrum(c,m,hook);},i*ms)));
     pgTimers.push(setTimeout(()=>{if(pgLoop)run();else pgStop();},chs.length*ms));
   };
   run();
 }
-function pgChipClicks(box,chs,m){
-  box.querySelectorAll(".pg-chip").forEach(b=>b.onclick=()=>{pgStop();box.querySelectorAll(".pg-chip").forEach(x=>x.classList.remove("now"));b.classList.add("now");pgStrum(chs[+b.dataset.i],m);});
+function pgChipClicks(box,chs,m,hook){
+  box.querySelectorAll(".pg-chip").forEach(b=>b.onclick=()=>{pgStop();box.querySelectorAll(".pg-chip").forEach(x=>x.classList.remove("now"));b.classList.add("now");pgStrum(chs[+b.dataset.i],m,hook);});
 }
 const pgNames=(chs)=>chs.map(c=>c.rn).join(" – ");
 
@@ -2548,7 +2605,7 @@ function pgLib(){
 
    ]};
   const G={"Let It Be":"pop","Hey Jude":"pop","Hallelujah":"pop","Knockin' on Heaven's Door":"rock","Hotel California":"rock","Creep":"rock","Zombie":"rock","All Along the Watchtower":"rock","House of the Rising Sun":"folk","Hit the Road Jack":"folk","Sweet Home Alabama":"rock","Hey Joe":"rock","Canon en Re":"pop","Autumn Leaves":"jazz","Fly Me to the Moon":"jazz","Johnny B. Goode":"blues","Imagine":"pop","Yesterday":"pop","Stand By Me":"pop","No Woman, No Cry":"pop","Viva la Vida":"pop","Shape of You":"pop","Despacito":"pop","Perfect":"pop","Riptide":"pop","Don't Stop Believin'":"rock","With or Without You":"rock","Back in Black":"rock","Bad Moon Rising":"rock","Wild Thing":"rock","Louie Louie":"rock","Smells Like Teen Spirit":"rock","Sultans of Swing":"rock","Take the A Train":"jazz","Satin Doll":"jazz","All the Things You Are":"jazz","Blue Bossa":"jazz","Misty":"jazz","Garota de Ipanema":"jazz","So What":"jazz","Take Five":"jazz","I Got Rhythm":"jazz","Wagon Wheel":"folk","Ring of Fire":"folk","Jolene":"folk","Oye Como Va":"folk","La Isla Bonita":"folk"};
-  L.songs.items.forEach(it=>{it.g=G[it.n.split(" · ")[0]]||"pop";});
+  L.songs.items.forEach(it=>{const k=it.n.split(" · ")[0];it.g=G[k]||"pop";it.f=PG_FEEL_SONG[k]||"piano";});
   return {songs:L.songs,...L};
 }
 const PG_STYLES=["songs","pop","rock","blues","folk","jazz"];
@@ -2566,6 +2623,12 @@ function pgDiagrams(chs,m){
     const v=sh.find(s=>s.frets.some(f=>f===0))||sh[0];
     out.push(`<div><div class="pg-cn" style="color:${PG_FN[x.fn].c}">${x.name} <span class="muted">${c.rn}</span></div>${voicingBoxHTML(v,x.tpl)}</div>`);});
   return `<div class="posgrid posgrid-sm">${out.join("")}</div>`;
+}
+function pgPianoShow(c,m){
+  const box=document.getElementById("pgPiano");if(!box)return;
+  const x=pgInfo(c,m),col=PG_FN[x.fn].c,base=60+(((x.rt-60)%12)+12)%12,keys=new Map();
+  x.tpl.iv.forEach((v,i)=>{const mm=base+v;if(mm<=83)keys.set(mm,{color:col,label:nmS(mm%12)});});
+  box.innerHTML=pianoSVG(keys,60,83)+`<div class="pn-cap">🎹 ${x.name}: ${[...keys.keys()].map(k=>nmS(k%12)).join(" – ")} · <span style="color:${col}">${PG_FN[x.fn].n}</span></div>`;
 }
 function renderProgresiones(){
   const mname=m=>m==="min"?"menor":m==="blues"?"(blues)":"mayor";
@@ -2606,19 +2669,25 @@ function renderProgresiones(){
   list.querySelectorAll(".degcard").forEach(b=>b.onclick=()=>{pgStop();pgSel=+b.dataset.i;renderProgresiones();});
   const it=its[pgSel];
   const det=document.getElementById("pgDetail");
+  const feel=it.f||PG_FEEL_STYLE[pgStyle]||"piano";
   det.innerHTML=`<h3 style="margin:0 0 4px">${it.n}</h3>
+    <div class="pg-top"><div class="pg-top-l">
     <p class="muted" style="font-size:12px;margin:0">${pgNames(it.ch)} · tonalidad: ${nmS(root)} ${mname(it.m)}</p>
     ${pgChipsHTML(it.ch,it.m,"pgDetailChips")}
     <div class="pg-legend"><span><i style="background:${PG_FN.T.c}"></i>Tónica (reposo)</span><span><i style="background:${PG_FN.S.c}"></i>Subdominante (movimiento)</span><span><i style="background:${PG_FN.D.c}"></i>Dominante (tensión)</span></div>
-    <p style="margin:12px 0"><button class="btn pg-play" id="pgDetailPlay">▶ Escuchar</button> <button class="btn" id="pgToAnalyze">🧭 Analizar en «Analizar progresión» →</button></p>
+    </div><div class="pg-top-r"><div class="minipiano" id="pgPiano"></div></div></div>
+    <p style="margin:12px 0 2px"><button class="btn pg-play" id="pgDetailPlay" data-lbl="▶ Con su ritmo">▶ Con su ritmo</button> <button class="btn pg-play" id="pgDetailPlain" data-lbl="▶ Solo los acordes">▶ Solo los acordes</button> <button class="btn" id="pgToAnalyze">🧭 Analizar en «Analizar progresión» →</button></p>
+    <p class="pg-feel">«Con su ritmo» toca el acompañamiento típico (${PG_FEEL_N[feel]}) con bajo y batería. Es el <i>estilo</i> de la canción, no su melodía (que no se incluye).</p>
     <p style="margin:6px 0"><b>Por qué funciona.</b> ${it.why}</p>
     ${it.how?`<p style="margin:6px 0"><b>Cómo tocarla.</b> ${it.how}</p>`:""}
     <p style="margin:6px 0"><b>${it.how?"Dónde se oye":"Original"}.</b> ${it.where}</p>
     <h4 style="margin:16px 0 4px">Cómo se toca en la guitarra</h4>
     <p class="muted" style="font-size:12px;margin:0 0 8px">Una forma cómoda por acorde (la más abierta, si la hay); en el Diccionario de acordes tienes más. Pulsa un punto para oírlo.</p>
     ${pgDiagrams(it.ch,it.m)}`;
-  const cb=document.getElementById("pgDetailChips");pgChipClicks(cb,it.ch,it.m);
-  document.getElementById("pgDetailPlay").onclick=e=>pgPlay(e.currentTarget,it.ch,it.m,cb);
+  const cb=document.getElementById("pgDetailChips");pgChipClicks(cb,it.ch,it.m,pgPianoShow);
+  pgPianoShow(it.ch[0],it.m);
+  document.getElementById("pgDetailPlay").onclick=e=>pgPlay(e.currentTarget,it.ch,it.m,cb,pgPianoShow,feel);
+  document.getElementById("pgDetailPlain").onclick=e=>pgPlay(e.currentTarget,it.ch,it.m,cb,pgPianoShow,null);
   det.querySelectorAll(".mdot").forEach(d=>d.onclick=()=>{try{pluck(OPEN[+d.dataset.s]+ +d.dataset.f,ctx().currentTime);}catch(e){}});
   document.getElementById("pgToAnalyze").onclick=()=>pgSendToAnalyze(it.ch,it.m);
   /* 4. construye la tuya */
