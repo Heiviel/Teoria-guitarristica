@@ -3899,7 +3899,7 @@ const PHRASES=[
 const PH_GROUPS=["Frases base (sobre el I7)","Sobre el IV7","Sobre el V7 y el turnaround","Entradas: cómo empezar una frase","Enlaces: saltar de un lick a otro","Enlaces entre acordes (I – IV – V)","Cierres y finales","Jazz: frases ii – V – I (con sus acordes)","Jazz: sobre un solo acorde","Rock: riffs y frases de pentatónica","Rock: escalas, subidas y finales"];
 const PH_OLDG={ivgrito:1,iv7:1,iv2i:1,vwalk:2,valt:2,varp:2,vhang:2};
 PHRASES.forEach(x=>{if(!x.g)x.g=PH_GROUPS[PH_OLDG[x.k]||0];});
-let phraseK="grito",phraseZone=1;
+let phraseK="grito",phraseZone=1;let phraseTimers=[];
 const PH_DEG=["fund.","♭2","2ª","♭3","3ª","4ª","♭5","5ª","♭6","6ª","♭7","7ª"];
 function phraseBuild(){
   const ph=PHRASES.find(x=>x.k===phraseK),base=[43,55,67][phraseZone];
@@ -3919,6 +3919,7 @@ function phraseBuild(){
 }
 function renderPhrases(){
   const sp=document.getElementById("selPhrase");if(!sp)return;
+  phraseTimers.forEach(clearTimeout);phraseTimers=[];
   sp.innerHTML="";PH_GROUPS.forEach(g=>{const og=document.createElement("optgroup");og.label=g;PHRASES.filter(x=>x.g===g).forEach(x=>og.appendChild(new Option(x.n,x.k)));if(og.children.length)sp.appendChild(og);});sp.value=phraseK;
   document.getElementById("selPhraseZone").value=String(phraseZone);
   sp.onchange=e=>{phraseK=e.target.value;renderPhrases();};
@@ -3958,8 +3959,15 @@ function renderPhrases(){
       const cl=ph.cs||[{at:0,ch:ph.ch||0,q:ph.q||"7"}];
       cl.forEach(c=>{const mm=chordMidis((root%12+c.ch)%12,tplByQ(c.q));
         if(c.at===0)strum(mm);else mm.forEach((m,k)=>pluck(m,now+c.at*u+k*STRUM_GAP,STRUM_DUR));});
+      phraseTimers.forEach(clearTimeout);phraseTimers=[];
+      el.querySelectorAll(".dot.flash").forEach(d=>d.classList.remove("flash"));
       place.forEach((x,i)=>{const e=ph.ev[i],dur=e.d*u,tc=tech[i];
-        pluckExpressive(x.m,now+t,dur*.95,tc==="p"?"pick":tc==="l"?"pull":tc==="h"?"hammer":tc==="b"?"bend":"vibrato",e.amt||1);t+=dur;});
+        pluckExpressive(x.m,now+t,dur*.95,tc==="p"?"pick":tc==="l"?"pull":tc==="h"?"hammer":tc==="b"?"bend":"vibrato",e.amt||1);
+        /* la nota se ilumina en el mástil justo mientras suena */
+        const on=(1.1+t)*1000,off=on+dur*950;
+        phraseTimers.push(setTimeout(()=>{el.querySelectorAll(".dot.flash").forEach(d=>d.classList.remove("flash"));el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`).forEach(d=>d.classList.add("flash"));},on));
+        phraseTimers.push(setTimeout(()=>{el.querySelectorAll(`.dot[data-s="${x.s}"][data-f="${x.f}"]`).forEach(d=>d.classList.remove("flash"));},off));
+        t+=dur;});
     }catch(err){console.warn("Audio no disponible:",err);}
   };
 }
