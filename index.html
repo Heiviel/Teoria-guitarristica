@@ -995,8 +995,8 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
       <div id="pgMoveList"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">4. Progresiones por estilos</h3>
-      <div class="seg" id="pgStyleSeg"><button data-v="pop" class="on">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
+      <h3 style="margin-top:0">4. Progresiones: canciones y estilos</h3>
+      <div class="seg" id="pgStyleSeg"><button data-v="songs" class="on">🎵 Canciones conocidas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
       <p id="pgStyleIntro" style="margin:10px 0"></p>
       <div class="grid7" id="pgItems" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
       <div id="pgDetail" class="pg-detail"></div>
@@ -2279,7 +2279,7 @@ function renderCofHarmony(tonicPc,isMinor){
 }
 /* ================= PROGRESIONES: teoría y estilos ================= */
 const PG_MS={slow:1900,mid:1350,fast:900};
-let pgTempo="mid",pgLoop=false,pgStyle="pop",pgSel=0,pgMin=false,pgBuild=[],pgTimers=[];
+let pgTempo="mid",pgLoop=false,pgStyle="songs",pgSel=0,pgMin=false,pgBuild=[],pgTimers=[];
 const pgC=(off,q,rn)=>({off,q,rn});
 const PG_FN={T:{n:"Tónica",c:"#4FA8A0"},S:{n:"Subdominante",c:"#E4C766"},D:{n:"Dominante",c:"#C9654A"}};
 const PG_MAJ_FN={0:"T",2:"S",4:"T",5:"S",7:"D",9:"T",11:"D",10:"S",8:"S",3:"T",1:"D",6:"D"};
@@ -2360,7 +2360,7 @@ const PG_BORROW=[
 ];
 function pgLib(){
   const bv=BLUES_VARIANTS,bars=k=>bv[k].bars.map(([rn,off,q])=>pgC(off,q,rn));
-  return {
+  const L={
   pop:{n:"Pop",intro:"El pop vive de bucles de 4 acordes que se repiten: cada uno se alcanza con un paso corto y el último deja «con ganas» de volver al primero. Casi todo sale de los acordes I, IV, V y vi.",
    items:[
    {n:"I – V – vi – IV",m:"maj",ch:[pgC(0,"maj","I"),pgC(7,"maj","V"),pgC(9,"min","vi"),pgC(5,"maj","IV")],
@@ -2438,8 +2438,45 @@ function pgLib(){
     why:"El V7 (Sol7) se sustituye por el ♭II7 (Re♭7): comparte las mismas dos notas centrales (3ª y 7ª), pero intercambiadas. La fundamental baja por semitono al I y da una línea de bajo cromática.",how:"La línea del bajo Re – Re♭ – Do es el sello.",where:"Jazz moderno y bossa nova."}
    ]}
   };
+  const S=(n,m,ch,why,where)=>({n,m,ch,why,how:"",where});
+  const pc=pgC;
+  L.songs={n:"Canciones conocidas",intro:"Aquí cada progresión va asociada a una canción que seguro conoces: la oyes y reconoces el patrón, y luego ves por qué funciona. Son los acordes de una sección de cada canción, sin letra ni melodía (las versiones pueden variar un poco). Se tocan en la tónica que tengas elegida arriba, no en el tono original.",
+   items:[
+   S("Let It Be · The Beatles","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(0,"maj","I"),pc(7,"maj","V"),pc(5,"maj","IV"),pc(0,"maj","I")],
+    "La primera mitad es el bucle I–V–vi–IV de siempre; en la segunda, en lugar de repetirlo, hace V–IV–I: el IV cierra de forma suave (cadencia plagal), como un «amén». Por eso suena a himno.","Original en Do mayor · estrofa."),
+   S("Hey Jude · The Beatles","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(7,"7","V7"),pc(5,"maj","IV"),pc(0,"maj","I")],
+    "El V7 lleva la 7ª menor (en Fa: Si♭), que es justo la fundamental del IV al que va. Esa nota «prepara» el siguiente acorde, y el IV suena inevitable. Con una sola nota añadida el V se convierte en un puente hacia el IV.","Original en Fa mayor · estrofa."),
+   S("Hallelujah · Leonard Cohen","maj",[pc(0,"maj","I"),pc(9,"min","vi"),pc(0,"maj","I"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(7,"maj","V"),pc(0,"maj","I"),pc(7,"maj","V")],
+    "Alterna el I y el vi: dos «casas», una alegre y otra triste. Después sube IV–V (viaje y tensión), vuelve al I y se queda en el V: queda abierta, lista para repetir.","Original en Do mayor · estrofa, en 6/8."),
+   S("Knockin' on Heaven's Door · Bob Dylan","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(2,"min","ii"),pc(0,"maj","I"),pc(7,"maj","V"),pc(5,"maj","IV")],
+    "Dos frases casi iguales: la primera termina en el ii (suspendida) y la segunda en el IV (cierre plagal). Sólo con cambiar el último acorde la segunda frase suena a respuesta.","Original en Sol mayor · estrofa."),
+   S("Hotel California · Eagles","min",[pc(0,"min","i"),pc(7,"maj","V"),pc(10,"maj","♭VII"),pc(5,"maj","IV"),pc(8,"maj","♭VI"),pc(3,"maj","♭III"),pc(5,"min","iv"),pc(7,"maj","V")],
+    "Un descenso por la escala menor: los acordes mayores ♭VII, ♭VI y ♭III bajan casi por grados y desembocan en el iv y el V mayor, que te devuelve al i. El IV mayor del medio da el color dórico.","Original en Si menor · estrofa."),
+   S("Creep · Radiohead","maj",[pc(0,"maj","I"),pc(4,"maj","III"),pc(5,"maj","IV"),pc(5,"min","iv")],
+    "El III mayor (Si en Sol) no es de la tonalidad: es el dominante del vi y suena tenso e inquieto. Luego el IV mayor pasa al iv menor «prestado» que oscurece todo de golpe: dos giros de color en cuatro acordes.","Original en Sol mayor · estrofa."),
+   S("Zombie · The Cranberries","min",[pc(0,"min","i"),pc(8,"maj","♭VI"),pc(3,"maj","♭III"),pc(10,"maj","♭VII")],
+    "Todos los acordes son de la escala menor natural y ninguno tira con fuerza a resolver, así que la progresión gira en círculo sin terminar: suena a protesta insistente.","Original en Mi menor · estrofa."),
+   S("All Along the Watchtower · Bob Dylan","min",[pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(10,"maj","♭VII"),pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(10,"maj","♭VII")],
+    "Baja del i por la escala (La – Sol – Fa) y rebota sin pasar por el V: no hay cadencia, así que nunca «termina». Es el sonido de una huida que vuelve a empezar.","Original en La menor · toda la canción."),
+   S("House of the Rising Sun · The Animals","min",[pc(0,"min","i"),pc(3,"maj","♭III"),pc(5,"maj","IV"),pc(8,"maj","♭VI"),pc(0,"min","i"),pc(7,"maj","V"),pc(0,"min","i"),pc(7,"maj","V")],
+    "Sube y baja por acordes mayores de la escala menor y acaba con i – V – i – V: el V mayor es el que empuja al i y lanza la vuelta siguiente. Se toca en arpegio de 6/8.","Original en La menor · estrofa."),
+   S("Hit the Road Jack · Ray Charles","min",[pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(7,"maj","V")],
+    "La cadencia andaluza: el bajo baja por grados (La – Sol – Fa – Mi) y el V mayor final tira de vuelta al i. Es la columna del flamenco, aquí en clave de rhythm and blues.","Original en La menor · estribillo."),
+   S("Sweet Home Alabama · Lynyrd Skynyrd","maj",[pc(0,"maj","I"),pc(10,"maj","♭VII"),pc(5,"maj","IV"),pc(0,"maj","I")],
+    "El ♭VII viene del modo mixolidio: al no tener sensible el paso del I al ♭VII no tira a ninguna parte, y eso da el aire relajado y sureño. El IV hace de puente de vuelta.","Original en Re mayor · estrofa y riff."),
+   S("Hey Joe · Jimi Hendrix","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(2,"maj","II"),pc(9,"maj","VI"),pc(4,"maj","III")],
+    "Léela al revés (Mi – La – Re – Sol – Do): cada acorde es el V del siguiente, una cadena de dominantes que cae hacia la tónica. Aquí está escrita en el sentido contrario, subiendo.","Original en Do mayor · estrofa."),
+   {...L.pop.items[5],n:"Canon en Re · Pachelbel",where:"Original en Re mayor."},
+   S("Autumn Leaves · estándar de jazz","maj",[pc(2,"m7","ii7"),pc(7,"7","V7"),pc(0,"maj7","Imaj7"),pc(5,"maj7","IVmaj7"),pc(11,"m7b5","viiø7"),pc(4,"7","III7"),pc(9,"m7","vi7")],
+    "Cadena de quintas descendentes: cada acorde cae una quinta respecto al anterior. Primero un ii–V–I en mayor y después un ii–V–i en la relativa menor: dos tonalidades en una misma melodía.","Original en Sol menor / Si♭ mayor · una de las versiones más habituales."),
+   S("Fly Me to the Moon · Bart Howard","maj",[pc(9,"m7","vi7"),pc(2,"m7","ii7"),pc(7,"7","V7"),pc(0,"maj7","Imaj7"),pc(5,"maj7","IVmaj7"),pc(11,"m7b5","viiø7"),pc(4,"7","III7"),pc(9,"m7","vi7")],
+    "El círculo de quintas completo: empieza en el vi y cada acorde cae una quinta hasta volver a casa. Es el ejemplo clásico de una canción que se escribe sola siguiendo el círculo.","Original en Do mayor / La menor · estrofa."),
+   S("Johnny B. Goode · Chuck Berry","blues",bars("basic"),
+    "El blues de 12 compases tal cual, con tres acordes dominantes. La melodía pregunta, repite y responde sobre el mismo esqueleto.","Original en Si♭ mayor · toda la canción.")
+   ]};
+  return {songs:L.songs,...L};
 }
-const PG_STYLES=["pop","rock","blues","folk","jazz"];
+const PG_STYLES=["songs","pop","rock","blues","folk","jazz"];
 /* ---- dibujo ---- */
 function pgDiagrams(chs,m){
   const seen=new Set(),out=[];
@@ -2497,8 +2534,8 @@ function renderProgresiones(){
     <div class="pg-legend"><span><i style="background:${PG_FN.T.c}"></i>Tónica (reposo)</span><span><i style="background:${PG_FN.S.c}"></i>Subdominante (movimiento)</span><span><i style="background:${PG_FN.D.c}"></i>Dominante (tensión)</span></div>
     <p style="margin:12px 0"><button class="btn pg-play" id="pgDetailPlay">▶ Escuchar</button> <button class="btn" id="pgToAnalyze">🧭 Analizar en «Analizar progresión» →</button></p>
     <p style="margin:6px 0"><b>Por qué funciona.</b> ${it.why}</p>
-    <p style="margin:6px 0"><b>Cómo tocarla.</b> ${it.how}</p>
-    <p style="margin:6px 0"><b>Dónde se oye.</b> ${it.where}</p>
+    ${it.how?`<p style="margin:6px 0"><b>Cómo tocarla.</b> ${it.how}</p>`:""}
+    <p style="margin:6px 0"><b>${it.how?"Dónde se oye":"Original"}.</b> ${it.where}</p>
     <h4 style="margin:16px 0 4px">Cómo se toca en la guitarra</h4>
     <p class="muted" style="font-size:12px;margin:0 0 8px">Una forma cómoda por acorde (la más abierta, si la hay); en el Diccionario de acordes tienes más. Pulsa un punto para oírlo.</p>
     ${pgDiagrams(it.ch,it.m)}`;
