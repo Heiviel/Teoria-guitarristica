@@ -120,6 +120,8 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .ivcard b{font-size:15px}
 .ivcard .st{font-size:11px;color:var(--muted);margin-top:3px}
 /* modes */
+.tun-layout{display:block}
+@media(min-width:1400px){.tun-layout{display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:18px;align-items:start}.tun-detail{position:sticky;top:16px}}
 .modegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-top:10px}
 .modecard{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;color:var(--ivory)}
 .modecard.on{border-color:var(--brass);background:#332e1e}
@@ -297,18 +299,20 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
   <!-- ===================== ESCALA ===================== -->
   <!-- ===================== AFINACIONES Y DROPS ===================== -->
   <section id="tab-afinaciones" hidden>
+    <div class="tun-layout">
     <div class="card">
       <h2>Afinaciones y drops</h2>
       <p>Afinar de otra forma cambia qué nota suena en cada traste y, con ello, las formas de los acordes. Elige una afinación (también arriba, junto al instrumento): <b>todos los mástiles de la app</b> pasan a usarla y se recalculan las digitaciones. Con el selector <b>♯ / ♭</b> de arriba eliges cómo se escriben las notas alteradas.</p>
       <div id="tuningGroups"></div>
     </div>
-    <div class="card">
+    <div class="card tun-detail">
       <h3 id="tuningTitle" style="margin-top:0"></h3>
       <p id="tuningDesc"></p>
       <div style="overflow-x:auto"><table id="tuningTable"></table></div>
       <div class="controls" style="margin-top:10px"><button class="btn-gold" id="btnTuningPlay">▶ Escuchar las cuerdas al aire</button></div>
       <h3>Qué cambia con esta afinación</h3>
       <ul id="tuningChanges" style="margin:6px 0 0 18px;font-size:14px;line-height:1.55"></ul>
+    </div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Las notas del mástil en esta afinación</h3>
