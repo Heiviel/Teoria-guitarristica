@@ -192,9 +192,10 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
 .cof-top{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
-/* En el círculo la barra superior deja de ser fija y la rueda se queda a la vista al bajar */
-@media(min-width:1000px){body[data-tab="circulo"] .topbar{position:static}
-body[data-tab="circulo"] .cof-main-layout>.card:first-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+/* Círculo: la rueda queda fija bajo la barra superior (que también es fija) y se reduce para caber sin scroll interno */
+@media(min-width:1000px){
+.cof-main-layout>.card:first-child{position:sticky;top:calc(var(--topbar-h,0px) + 12px);max-height:calc(100vh - var(--topbar-h,0px) - 24px);overflow:auto}
+#cofWheel svg{max-width:min(440px,max(210px,calc((100vh - var(--topbar-h,0px) - 340px)*1.05)))!important}}
 .cof-right{display:flex;flex-direction:column;gap:18px;min-width:0}
 @media(max-width:820px){.cof-main-layout{grid-template-columns:1fr}}
 @media(max-width:640px){.slabel{left:-26px}}
@@ -4849,6 +4850,8 @@ document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button"
 {const fold=min=>{document.body.classList.toggle("topbar-min",min);const b=document.getElementById("btnFold");b.querySelector(".fold-arrow").textContent=min?"▾":"▴";const t=min?"Desplegar menú":"Plegar menú";b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-expanded",min?"false":"true");try{localStorage.setItem("topbarMin",min?"1":"0");}catch(e){}};
  document.getElementById("btnFold").onclick=()=>fold(!document.body.classList.contains("topbar-min"));
  try{if(localStorage.getItem("topbarMin")==="1")fold(true);}catch(e){}}
+{const tb=document.querySelector(".topbar"),setH=()=>document.documentElement.style.setProperty("--topbar-h",(getComputedStyle(tb).position==="sticky"?Math.round(tb.getBoundingClientRect().height):0)+"px");
+ setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(tb);window.addEventListener("resize",setH);}
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
