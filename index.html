@@ -21,6 +21,8 @@ h1{font-family:'Fraunces',serif;font-size:30px;color:var(--brass-soft);font-weig
 .sub{color:var(--muted);font-size:14px;margin-top:4px}
 h2{font-family:'Fraunces',serif;font-size:21px;color:var(--brass-soft);margin-bottom:10px}
 h3{font-size:15px;color:var(--teal-soft);margin:14px 0 6px}
+/* Título de tarjeta: igual en toda la app (serif dorado), sea h2 o h3 */
+.card>:is(h2,h3):first-child,.card>.help-jump:first-child{font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:var(--brass-soft);margin:0 0 10px}
 p{font-size:14px;line-height:1.55;color:var(--ivory)}
 .muted{color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
