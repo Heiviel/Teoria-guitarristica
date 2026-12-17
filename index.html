@@ -192,10 +192,14 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
 .card>:is(h2,h3):first-child:not(.help-jump){cursor:pointer;user-select:none}
-.card>:is(h2,h3):first-child:not(.help-jump)::after{content:"▾";float:right;font-size:.75em;opacity:.55;padding-left:12px}
-.card>:is(h2,h3):first-child:not(.help-jump):hover::after{opacity:1;color:var(--brass)}
+.card>:is(h2,h3):first-child:not(.help-jump)::before,.fold-caret{content:"▾";display:inline-block;width:1.3em;color:var(--teal-soft);font-size:1.1em;line-height:1;transition:transform .15s}
+.fold-caret{cursor:pointer;margin-right:2px;padding:2px 4px;border-radius:6px}
+.card>:is(h2,h3):first-child:not(.help-jump):hover::before,.fold-caret:hover{color:var(--brass)}
+.card.card-folded>:is(h2,h3):first-child:not(.help-jump)::before,.card.card-folded .fold-caret{transform:rotate(-90deg)}
 .card.card-folded>:not(:first-child){display:none!important}
-.card.card-folded>:is(h2,h3):first-child::after{content:"▸"}
+.fold-all-row{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.fold-all-btn{background:none;border:1px solid var(--line);color:var(--teal-soft);border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer}
+.fold-all-btn:hover{color:var(--ivory);border-color:var(--teal-soft)}
 .pg-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;margin:12px 0}
 .pg-chip{background:var(--surface2);border:1px solid var(--line);border-top:4px solid var(--fc,var(--line));border-radius:10px;padding:9px 10px;text-align:left;color:var(--ivory);cursor:pointer}
 .pg-chip:hover{border-color:var(--teal);border-top-color:var(--fc,var(--teal))}
@@ -979,7 +983,6 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <span class="muted" style="font-size:12px">Cambia la tónica en la barra de arriba y todo se transporta.</span>
         <div class="seg" id="pgTempoSeg" aria-label="Velocidad"><button data-v="slow">Lento</button><button data-v="mid" class="on">Normal</button><button data-v="fast">Rápido</button></div>
         <button class="btn" id="pgLoopBtn" aria-pressed="false">🔁 Repetir</button>
-        <button class="btn" id="pgFoldAll" title="Plegar o desplegar todas las secciones">⊟ Plegar todo</button>
       </div>
     </div>
     <div class="card">
@@ -5289,16 +5292,36 @@ document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button"
 {const tb=document.querySelector(".topbar"),setH=()=>document.documentElement.style.setProperty("--topbar-h",(getComputedStyle(tb).position==="sticky"?Math.round(tb.getBoundingClientRect().height):0)+"px");
  setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(tb);window.addEventListener("resize",setH);}
 document.getElementById("pgTempoSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgTempo=b.dataset.v;pgStop();renderProgresiones();};
-document.getElementById("pgFoldAll").onclick=e=>{const cs=[...document.querySelectorAll("#tab-progresiones .card")].slice(1);const fold=cs.some(c=>!c.classList.contains("card-folded"));cs.forEach(c=>c.classList.toggle("card-folded",fold));e.currentTarget.textContent=fold?"⊞ Desplegar todo":"⊟ Plegar todo";};
 document.getElementById("pgLoopBtn").onclick=()=>{pgLoop=!pgLoop;renderProgresiones();};
 document.getElementById("pgModeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgMin=b.dataset.v==="min";pgStop();renderProgresiones();};
 document.getElementById("pgGenreSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgGenre=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
 document.getElementById("pgStyleSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgStyle=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
-{const FH=".card>:is(h2,h3):first-child:not(.help-jump)";
- const fold=h=>{const c=h.parentElement,f=c.classList.toggle("card-folded");h.setAttribute("aria-expanded",f?"false":"true");};
- document.querySelectorAll(FH).forEach(h=>{h.setAttribute("role","button");h.tabIndex=0;h.setAttribute("aria-expanded","true");});
- document.addEventListener("click",e=>{const h=e.target.closest(FH);if(!h||e.target.closest("button,select,input,a"))return;fold(h);});
- document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(FH)){e.preventDefault();fold(e.target);}});}
+{const FH=".card>:is(h2,h3):first-child:not(.help-jump)",FK="cardFold";
+ const load=()=>{try{return JSON.parse(localStorage.getItem(FK)||"{}");}catch(e){return {};}};
+ const save=sec=>{const cs=[...sec.querySelectorAll(".card")],idx=cs.map((c,i)=>c.classList.contains("card-folded")?i:-1).filter(i=>i>=0),st=load();
+  if(idx.length)st[sec.id]=idx;else delete st[sec.id];try{localStorage.setItem(FK,JSON.stringify(st));}catch(e){}};
+ const headOf=c=>c.firstElementChild;
+ const sync=c=>{const h=headOf(c),f=c.classList.contains("card-folded");if(h)h.setAttribute("aria-expanded",f?"false":"true");const cr=c.querySelector(":scope>.help-jump>.fold-caret");if(cr)cr.setAttribute("aria-expanded",f?"false":"true");};
+ const allBtn=sec=>sec.querySelector(".fold-all-btn");
+ const syncAll=sec=>{const b=allBtn(sec);if(!b)return;const cs=[...sec.querySelectorAll(".card")].filter(c=>c.querySelector(":scope>:is(h2,h3):first-child"));const anyOpen=cs.some(c=>!c.classList.contains("card-folded"));b.textContent=anyOpen?"⊟ Plegar todas":"⊞ Desplegar todas";};
+ const toggle=c=>{c.classList.toggle("card-folded");sync(c);const sec=c.closest("section");save(sec);syncAll(sec);};
+ /* cabeceras plegables; en Ayuda (títulos que navegan) la flecha es un control aparte */
+ document.querySelectorAll(".card").forEach(c=>{const h=headOf(c);if(!h||!/^H[23]$/.test(h.tagName))return;
+  if(h.classList.contains("help-jump")){const cr=document.createElement("span");cr.className="fold-caret";cr.textContent="▾";cr.setAttribute("role","button");cr.tabIndex=0;cr.setAttribute("aria-label","Plegar o desplegar esta tarjeta");cr.setAttribute("aria-expanded","true");h.insertBefore(cr,h.firstChild);}
+  else{h.setAttribute("role","button");h.tabIndex=0;h.setAttribute("aria-expanded","true");}});
+ /* botón «plegar todas» al principio de cada pestaña con 3 o más tarjetas */
+ document.querySelectorAll("section[id^=tab-]").forEach(sec=>{
+  const cs=[...sec.querySelectorAll(".card")].filter(c=>c.querySelector(":scope>:is(h2,h3):first-child"));if(cs.length<3)return;
+  const row=document.createElement("div");row.className="fold-all-row";row.innerHTML='<button type="button" class="fold-all-btn">⊟ Plegar todas</button>';sec.insertBefore(row,sec.firstChild);
+  row.firstChild.onclick=()=>{const open=cs.some(c=>!c.classList.contains("card-folded"));cs.forEach(c=>{c.classList.toggle("card-folded",open);sync(c);});save(sec);syncAll(sec);};});
+ /* restaurar lo que dejaste plegado */
+ const st=load();Object.keys(st).forEach(id=>{const sec=document.getElementById(id);if(!sec)return;const cs=[...sec.querySelectorAll(".card")];st[id].forEach(i=>{if(cs[i]){cs[i].classList.add("card-folded");sync(cs[i]);}});syncAll(sec);});
+ document.addEventListener("click",e=>{
+  const cr=e.target.closest(".fold-caret");if(cr){e.stopPropagation();e.preventDefault();toggle(cr.closest(".card"));return;}
+  const h=e.target.closest(FH);if(!h||e.target.closest("button,select,input,a"))return;toggle(h.parentElement);},true);
+ document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const t=e.target;
+  if(t.matches&&t.matches(".fold-caret")){e.preventDefault();toggle(t.closest(".card"));}
+  else if(t.matches&&t.matches(FH)){e.preventDefault();toggle(t.parentElement);}});}
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
