@@ -4250,7 +4250,7 @@ function chordVoicings(rootPc,tpl,maxOut){
         const have=new Set(snd.map(i=>cur[i].t));
         for(const r of required)if(!have.has(r))return;
         const fr=cur.map(o=>o?o.f:null);
-        if(fingerCount(fr)>4)return; // tocable: como mucho 4 dedos (una cejilla cuenta como uno)
+        if(!chordPlayable(fr))return; // tocable con una mano (regla nº 1)
         const key=fr.join(",");
         if(found.has(key))return;
         const fretted=fr.filter(f=>f>0);
@@ -4925,6 +4925,18 @@ function fingerCount(combo){
   }
   return count;
 }
+/* Regla nº 1: un acorde dibujado tiene que poder tocarse con una mano. Además de «máx. 4 dedos»:
+   si la mano abarca 4 trastes (span 3), no se admite una mini-cejilla en un traste que no sea el más grave
+   (el dedo no puede hacer cejilla y a la vez estirarse a los trastes de al lado). */
+function chordPlayable(fr){
+  if(fingerCount(fr)>4)return false;
+  const f=fr.filter(x=>x>0);if(!f.length)return true;
+  const lo=Math.min(...f),hi=Math.max(...f);
+  if(hi-lo>=3){
+    for(let i=0;i<fr.length-1;i++)if(fr[i]>lo&&fr[i]===fr[i+1])return false;
+  }
+  return true;
+}
 /* Busca hasta 2 digitaciones jugables para un acorde (raíz + plantilla de intervalos), deslizando
    una ventana de máx. 4 trastes de estiramiento por todo el mástil (lo que da una mano) y probando,
    por fuerza bruta pero acotada, todas las combinaciones de "esta cuerda muteada / al aire / pisada
@@ -4961,7 +4973,7 @@ function findChordFingerings(rootPc,tpl){
         const span=fretted.length?Math.max(...fretted)-Math.min(...fretted):0;
         if(span>3&&!(span===4&&Math.min(...fretted)>=7))return;
         const fingers=fingerCount(combo);
-        if(fingers>4)return;
+        if(!chordPlayable(combo))return;
         const relSet=new Set(playedIdx.map(i=>((OPEN[i]+combo[i])%12-rootPc+12)%12));
         if(!relSet.has(0)||!relSet.has(req))return;
         const coverage=[...relSet].filter(r=>targetRel.has(r)).length;
