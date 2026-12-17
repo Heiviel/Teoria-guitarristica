@@ -192,6 +192,9 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
 .cof-top{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+/* En el círculo la barra superior deja de ser fija y la rueda se queda a la vista al bajar */
+@media(min-width:1000px){body[data-tab="circulo"] .topbar{position:static}
+body[data-tab="circulo"] .cof-main-layout>.card:first-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 .cof-right{display:flex;flex-direction:column;gap:18px;min-width:0}
 @media(max-width:820px){.cof-main-layout{grid-template-columns:1fr}}
 @media(max-width:640px){.slabel{left:-26px}}
@@ -4737,6 +4740,7 @@ function renderCondGated(tabId,renderFn,tabLabel,explain,cond,gateClass){
   }
 }
 function renderAll(){
+  document.body.dataset.tab=tab;
   if(tab!=="prog")stopProg();
   if(tab!=="blues"){stopBlues();pwTimers.forEach(clearTimeout);pwTimers=[];}
   ["intervalos","afinaciones","escala","modos","circulo","armonia","septimas","cuartas","triadas","arpegios","licks","caged","finder","prog","blues","practica","ayuda"].forEach(t=>document.getElementById("tab-"+t).hidden=(t!==tab));
