@@ -191,6 +191,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mdot.openn{width:16px;height:16px;margin:-8px 0 0 -8px;font-size:8px}
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
+.cof-right{display:flex;flex-direction:column;gap:18px;min-width:0}
 @media(max-width:820px){.cof-main-layout{grid-template-columns:1fr}}
 @media(max-width:640px){.slabel{left:-26px}}
 /* En móvil y tableta la barra superior ocupa más de media pantalla: que no se quede fija */
@@ -408,27 +409,31 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
           <span><span class="sw" style="background:var(--surface);border:1px solid var(--line)"></span>relativo menor</span>
         </div>
       </div>
+      <div class="cof-right">
       <div class="card">
         <div id="cofInfo"><p class="muted">Pulsa una tonalidad en la rueda para ver sus notas, alteraciones y vecinos.</p></div>
         <div class="progrow" id="cofActions"></div>
+        <p class="muted" style="font-size:12px;margin:2px 0 0" id="cofActionsHint" hidden>Estos botones cambian la tónica y la escala de la barra de arriba y abren «Escala y grados».</p>
         <div id="cofHarmWrap" hidden>
-          <h3 style="margin:16px 0 6px">Armonización rápida</h3>
-          <div class="grid7" id="cofHarm"></div>
-          <div id="cofHarmChordWrap" hidden style="margin-top:14px">
-            <p class="muted" style="font-size:12px;margin-bottom:8px" id="cofHarmChordLabel"></p>
-            <div class="posgrid posgrid-sm" id="cofHarmChord"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px">
+            <h3 style="margin:0">Acordes de la tonalidad</h3>
+            <div class="seg" id="segCofQ"><button data-v="tri" class="on">Tríadas</button><button data-v="sev">Acordes de 7ª</button></div>
           </div>
+          <p class="muted" style="font-size:12px;margin:0 0 8px">Pulsa uno: suena, y abajo ves sus notas en el piano y en el mástil.</p>
+          <div class="grid7" id="cofHarm"></div>
         </div>
       </div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0" id="cofChordTitle">La tónica en el mástil</h3>
-      <p class="muted" style="font-size:12px" id="cofChordHint">Pulsa una tonalidad para ver todas sus posiciones a la vez, en los 24 trastes.</p>
-      <div class="fb-scroll"><div class="fretboard" id="fbCof"></div></div>
-      <div class="legend">
-        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>R — fundamental</span>
-        <span><span class="sw" style="background:#4FA8A0"></span>3ª</span>
-        <span><span class="sw" style="background:#E4C766"></span>5ª</span>
+      <div class="card">
+        <h3 style="margin-top:0" id="cofChordTitle">El acorde en el mástil</h3>
+        <p class="muted" style="font-size:12px" id="cofChordHint">Pulsa una tonalidad para ver todas sus posiciones a la vez, en los 24 trastes.</p>
+        <div class="fb-scroll"><div class="fretboard" id="fbCof"></div></div>
+        <div class="legend" id="cofLegend">
+          <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>R — fundamental</span>
+          <span><span class="sw" style="background:#4FA8A0"></span>3ª</span>
+          <span><span class="sw" style="background:#E4C766"></span>5ª</span>
+          <span><span class="sw" style="background:#9C6FB8"></span>7ª</span>
+        </div>
+      </div>
       </div>
     </div>
   </section>
@@ -2082,9 +2087,6 @@ function drawChordFullBoard(elId,pcs,roles,roleColor){
 function drawTriadFullBoard(elId,rootPc,thirdPc,fifthPc){
   drawChordFullBoard(elId,[rootPc,thirdPc,fifthPc],["R","3","5"],{R:"#C9A227","3":"#4FA8A0","5":"#E4C766"});
 }
-function renderCofFullBoard(rootPc,isMinor){
-  drawTriadFullBoard("fbCof",rootPc,(rootPc+(isMinor?3:4))%12,(rootPc+7)%12);
-}
 function renderCofInfo(){
   const info=document.getElementById("cofInfo"),actions=document.getElementById("cofActions");
   const chordTitle=document.getElementById("cofChordTitle"),chordHint=document.getElementById("cofChordHint");
@@ -2092,7 +2094,8 @@ function renderCofInfo(){
     info.innerHTML=`<p class="muted">Pulsa una tonalidad en la rueda para ver sus notas, alteraciones y vecinos.</p>`;actions.innerHTML="";
     document.getElementById("fbCof").innerHTML="";chordTitle.textContent="La tónica en el mástil";
     chordHint.textContent="Pulsa una tonalidad para ver todas sus posiciones a la vez, en los 24 trastes.";
-    document.getElementById("cofHarmWrap").hidden=true;
+    document.getElementById("cofHarmWrap").hidden=true;document.getElementById("cofActionsHint").hidden=true;
+    cofCtx=null;
     return;
   }
   const majorPc=cofSelected.kind==="major"?cofSelected.pc:(cofSelected.pc+3)%12;
@@ -2110,66 +2113,58 @@ function renderCofInfo(){
     <div style="font-size:12px;color:var(--muted)">◀ IV vecino: <b style="color:var(--ivory)">${NN[prevPc]}</b> &nbsp;·&nbsp; V vecino ▶: <b style="color:var(--ivory)">${NN[nextPc]}</b> <span style="opacity:.7">(los acordes más cercanos armónicamente)</span></div>
   `;
   actions.innerHTML="";
-  const b1=document.createElement("button");b1.textContent=`▶ Usar ${NN[majorPc]} Mayor en la app`;
+  const b1=document.createElement("button");b1.textContent=`Ver la escala de ${NN[majorPc]} Mayor →`;
   b1.onclick=()=>{root=majorPc;modeIdx=0;scaleKind="modo";tab="escala";renderAll();};
-  const b2=document.createElement("button");b2.textContent=`▶ Usar ${NN[minorPc]} menor en la app`;
+  const b2=document.createElement("button");b2.textContent=`Ver la escala de ${NN[minorPc]} menor →`;
   b2.onclick=()=>{root=minorPc;modeIdx=5;scaleKind="modo";tab="escala";renderAll();};
   actions.appendChild(b1);actions.appendChild(b2);
+  document.getElementById("cofActionsHint").hidden=false;
 
   const isMinorSel=cofSelected.kind==="minor";
-  const chordRootPc=cofSelected.pc;
-  chordTitle.textContent=`${NN[chordRootPc]}${isMinorSel?" menor":" mayor"} — todas las posiciones`;
-  chordHint.textContent="Cada aparición de R, 3ª y 5ª en el mástil. Pulsa cualquier nota para oírla.";
-  renderCofFullBoard(chordRootPc,isMinorSel);
-
   renderCofHarmony(isMinorSel?minorPc:majorPc, isMinorSel);
 }
 /* Armonización rápida (7 acordes diatónicos) de la tonalidad seleccionada, sin tocar el estado global de la app */
 const MAJ_QUAL=["maj","min","min","maj","maj","min","dim"];
 const NATMIN_STEPS=[0,2,3,5,7,8,10];
 const NATMIN_QUAL=["min","dim","maj","min","min","maj","maj"];
-/* Forma de un acorde diatónico concreto sobre un juego de cuerdas fijo, independiente del estado global */
-function cofDiatonicChordShapeHTML(rootPc,q){
-  const third=q==="maj"?4:3, fifth=q==="dim"?6:7;
-  const pcs=[rootPc,(rootPc+third)%12,(rootPc+fifth)%12];
-  const roleColor={R:"#C9A227","3":"#4FA8A0","5":"#E4C766"};
-  const roles=["R","3","5"];
-  return SETS.map(set=>{
-    const frets=findShape(set.i,pcs);
-    if(!frets)return "";
-    const win={start:Math.min(...frets),end:Math.max(...frets)};
-    const rows=new Array(OPEN.length).fill(null);
-    set.i.forEach((sIdx,i)=>{rows[sIdx]={notes:[{fret:frets[i],label:showNames?NN[pcs[i]].replace("#","♯"):roles[i],color:roleColor[roles[i]],isRoot:roles[i]==="R"}]};});
-    return miniFretboardHTML(set.l,win,rows,true);
-  }).join("");
+const MAJ7Q=["maj7","m7","m7","maj7","7","m7","m7b5"],MIN7Q=["m7","m7b5","maj7","m7","m7","maj7","7"];
+let cofChordDeg=0,cofSeventh=false,cofCtx=null;
+const COF_ROLE={0:"R",3:"♭3",4:"3",6:"♭5",7:"5",10:"♭7",11:"7"};
+const COF_COLOR={R:"#C9A227","♭3":"#4FA8A0","3":"#4FA8A0","♭5":"#E4C766","5":"#E4C766","♭7":"#9C6FB8","7":"#9C6FB8"};
+function cofChordData(tonicPc,isMinor,i){
+  const steps=isMinor?NATMIN_STEPS:MAJ,rt=(tonicPc+steps[i])%12;
+  const q3=(isMinor?NATMIN_QUAL:MAJ_QUAL)[i],q7=(isMinor?MIN7Q:MAJ7Q)[i];
+  const roman=q3==="maj"?ROM[i]:q3==="min"?ROM[i].toLowerCase():ROM[i].toLowerCase()+"°";
+  const iv=cofSeventh?QINT[q7]:({maj:[0,4,7],min:[0,3,7],dim:[0,3,6]})[q3];
+  const name=cofSeventh?fullChordName(rt,tplByQ(q7)):NN[rt]+({maj:"",min:"m",dim:"dim"})[q3];
+  return {rt,roman,iv,name,pcs:iv.map(x=>(rt+x)%12),roles:iv.map(x=>COF_ROLE[x])};
+}
+/* Mástil y piano del acorde elegido entre los de la tonalidad */
+function renderCofChord(){
+  if(!cofCtx)return;
+  const d=cofChordData(cofCtx.tonicPc,cofCtx.isMinor,cofChordDeg);
+  document.getElementById("cofChordTitle").textContent=`${d.roman} · ${d.name} — todas las posiciones`;
+  document.getElementById("cofChordHint").textContent=`Cada aparición de ${d.roles.join(", ")} en el mástil. Pulsa cualquier nota para oírla.`;
+  drawChordFullBoard("fbCof",d.pcs,d.roles,COF_COLOR);
 }
 function renderCofHarmony(tonicPc,isMinor){
   const wrap=document.getElementById("cofHarmWrap"),g=document.getElementById("cofHarm");
-  const chordWrap=document.getElementById("cofHarmChordWrap"),chordEl=document.getElementById("cofHarmChord"),chordLbl=document.getElementById("cofHarmChordLabel");
-  wrap.hidden=false;g.innerHTML="";chordWrap.hidden=true;
-  const steps=isMinor?NATMIN_STEPS:MAJ;
-  const quals=isMinor?NATMIN_QUAL:MAJ_QUAL;
-  ROM.forEach((base,i)=>{
-    const chordRoot=(tonicPc+steps[i])%12;
-    const q=quals[i];
-    const roman=q==="maj"?base:q==="min"?base.toLowerCase():base.toLowerCase()+"°";
-    const suf=q==="maj"?"":q==="min"?"m":"dim";
-    const b=document.createElement("button");b.className="degcard";
-    b.innerHTML=`<div class="rom">${roman}</div><div class="q">${NN[chordRoot]}${suf}</div>`;
+  wrap.hidden=false;g.innerHTML="";
+  cofCtx={tonicPc,isMinor};
+  document.querySelectorAll("#segCofQ button").forEach(x=>x.classList.toggle("on",(x.dataset.v==="sev")===cofSeventh));
+  ROM.forEach((_,i)=>{
+    const d=cofChordData(tonicPc,isMinor,i);
+    const b=document.createElement("button");b.className="degcard"+(i===cofChordDeg?" on":"");
+    b.innerHTML=`<div class="rom">${d.roman}</div><div class="q">${d.name}</div>`;
     b.onclick=()=>{
-      g.querySelectorAll(".degcard").forEach(x=>x.classList.remove("on"));
-      b.classList.add("on");
-      chordWrap.hidden=false;
-      chordLbl.textContent=`${roman} — ${NN[chordRoot]}${suf} en el mástil:`;
-      chordEl.innerHTML=cofDiatonicChordShapeHTML(chordRoot,q);
-      chordEl.querySelectorAll(".mdot").forEach(d=>d.onclick=(ev)=>{ev.stopPropagation();try{pluck(OPEN[+d.dataset.s]+ +d.dataset.f,ctx().currentTime);}catch(e){}});
-      const iv=q==="maj"?[0,4,7]:q==="min"?[0,3,7]:[0,3,6];
-      const pcs=iv.map(x=>(chordRoot+x)%12);
-      flashPitchClasses(chordEl,[pcs],.9);
-      try{strum(iv.map(x=>52+chordRoot+x));}catch(e){console.warn("Audio no disponible:",e);}
+      cofChordDeg=i;
+      g.querySelectorAll(".degcard").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+      renderCofChord();
+      try{strum(d.iv.map(x=>52+d.rt+x));}catch(e){console.warn("Audio no disponible:",e);}
     };
     g.appendChild(b);
   });
+  renderCofChord();
 }
 /* ================= RENDER: ARMONIZACIÓN ================= */
 function renderHarmMelody(){
@@ -4807,6 +4802,7 @@ sm.onchange=e=>{const v=e.target.value;
   renderAll();};
 function closeTabsMenu(){document.getElementById("tabs").classList.remove("expanded");document.getElementById("tabsToggle").setAttribute("aria-expanded","false");}
 function goToTab(t){tab=t;renderAll();closeTabsMenu();window.scrollTo({top:0,behavior:"smooth"});}
+document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button");if(!b)return;cofSeventh=b.dataset.v==="sev";if(cofSelected)renderCofInfo();};
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
@@ -4941,7 +4937,7 @@ function playKeySound(sel){
 document.getElementById("cofWheel").addEventListener("click",e=>{
   const g=e.target.closest(".cof-key");
   if(!g)return;
-  cofSelected={pc:+g.dataset.pc,kind:g.dataset.kind};
+  cofSelected={pc:+g.dataset.pc,kind:g.dataset.kind};cofChordDeg=0;
   renderCircle();renderCofInfo();
   try{playKeySound(cofSelected);}catch(err){console.warn("Audio no disponible:",err);}
 });
