@@ -191,6 +191,20 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .mini-fb.compact .mdot.openn{width:16px;height:16px;margin:-8px 0 0 -8px;font-size:8px}
 .mini-fb.compact .mmute{font-size:11px}
 .cof-main-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start;margin-bottom:18px}
+.pg-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;margin:12px 0}
+.pg-chip{background:var(--surface2);border:1px solid var(--line);border-top:4px solid var(--fc,var(--line));border-radius:10px;padding:9px 10px;text-align:left;color:var(--ivory);cursor:pointer}
+.pg-chip:hover{border-color:var(--teal);border-top-color:var(--fc,var(--teal))}
+.pg-chip .rn{font-family:'Fraunces',serif;font-size:17px;font-weight:700}
+.pg-chip .nm{font-size:12px;opacity:.85;margin-top:2px}
+.pg-chip.now{background:var(--brass);color:var(--bg)}
+.pg-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
+.pg-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.pg-mini{padding:12px 0;border-top:1px solid var(--line)}
+.pg-mini:first-child{border-top:none;padding-top:0}
+.pg-mini-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pg-detail{margin-top:16px;padding:16px;background:var(--surface2);border:1px solid var(--line);border-radius:10px}
+.pg-cn{font-family:'Fraunces',serif;font-size:16px;font-weight:700;margin:0 0 4px}
+.pg-play.playing,#pgLoopBtn.on{background:var(--brass);color:var(--bg)}
 .cof-top{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
 /* Círculo: la rueda queda fija bajo la barra superior (que también es fija) y se reduce para caber sin scroll interno */
 @media(min-width:1000px){
@@ -275,6 +289,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <button data-t="licks">Licks y Riffs</button>
     <button data-t="caged">CAGED</button>
     <button data-t="finder">Diccionario de acordes</button>
+    <button data-t="progresiones">Progresiones</button>
     <button data-t="prog">Analizar progresión</button>
     <button data-t="blues">Blues y power chords</button>
     <button data-t="practica">Práctica</button>
@@ -949,6 +964,57 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     </div>
   </section>
 
+  <!-- ===================== PROGRESIONES ===================== -->
+  <section id="tab-progresiones" hidden>
+    <div class="card">
+      <h2>Progresiones de acordes</h2>
+      <p>Una progresión es una secuencia de acordes. No son al azar: cada acorde tiene una <b>función</b> (reposo, movimiento o tensión) y las canciones son, en el fondo, viajes entre esas funciones. Aquí aprendes primero la lógica y luego las progresiones reales de pop, rock, blues, folk y jazz, con su audio y las formas para tocarlas.</p>
+      <div class="controls" style="margin:10px 0 0">
+        <span class="pill" id="pgKeyPill"></span>
+        <span class="muted" style="font-size:12px">Cambia la tónica en la barra de arriba y todo se transporta.</span>
+        <div class="seg" id="pgTempoSeg" aria-label="Velocidad"><button data-v="slow">Lento</button><button data-v="mid" class="on">Normal</button><button data-v="fast">Rápido</button></div>
+        <button class="btn" id="pgLoopBtn" aria-pressed="false">🔁 Repetir</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">1. Las tres funciones: casa, viaje y tensión</h3>
+      <p>Los siete acordes de una tonalidad se reparten en tres familias. La mayoría de canciones <b>salen de casa, viajan y vuelven</b>: Tónica → Subdominante → Dominante → Tónica. Dentro de una familia los acordes se pueden cambiar entre sí (el vi por el I, el ii por el IV, el vii° por el V).</p>
+      <div class="seg" id="pgModeSeg" style="margin:8px 0;display:inline-flex"><button data-v="maj" class="on">Tonalidad mayor</button><button data-v="min">Tonalidad menor</button></div>
+      <div id="pgFuncGrid"></div>
+      <div class="pg-legend"><span><i style="background:#4FA8A0"></i>Tónica: reposo, «casa»</span><span><i style="background:#E4C766"></i>Subdominante: se aleja, movimiento</span><span><i style="background:#C9654A"></i>Dominante: tensión, pide volver</span></div>
+      <div id="pgFuncInfo" class="hint" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">2. Cómo termina una frase: las cadencias</h3>
+      <p>Una cadencia es el pequeño final de una frase musical. Según cómo acabe, suena a punto final, a coma o a sorpresa.</p>
+      <div id="pgCadList"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">3. Cómo se mueven los acordes</h3>
+      <p>Entre un acorde y el siguiente la fundamental se mueve de tres formas básicas. Cuanto más «lejos» están, más notas cambian, y más se nota el cambio.</p>
+      <div id="pgMoveList"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">4. Progresiones por estilos</h3>
+      <div class="seg" id="pgStyleSeg"><button data-v="pop" class="on">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
+      <p id="pgStyleIntro" style="margin:10px 0"></p>
+      <div class="grid7" id="pgItems" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
+      <div id="pgDetail" class="pg-detail"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">5. Acordes «prestados»: añadir color</h3>
+      <p>Para que una progresión suene menos predecible se puede tomar un acorde de otra tonalidad cercana (la menor paralela o el modo mixolidio) o preparar un acorde con su propio dominante. Se oyen como «pellizco» de sorpresa.</p>
+      <div id="pgBorrowList"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">6. Construye la tuya</h3>
+      <p class="muted" style="font-size:13px">Pulsa acordes de la tonalidad (los colores son las funciones) para encadenarlos. Cada pulsación suena. Cuando te guste, escúchala entera o mándala al analizador.</p>
+      <div class="pg-chips" id="pgPalette"></div>
+      <div id="pgMine"></div>
+      <p style="margin:8px 0"><button class="btn" id="pgMinePlay">▶ Escuchar</button> <button class="btn" id="pgMineUndo">⌫ Quitar último</button> <button class="btn" id="pgMineClear">Borrar</button> <button class="btn" id="pgMineAnalyze">🧭 Analizar →</button></p>
+    </div>
+  </section>
+
   <!-- ===================== ANALIZAR PROGRESIÓN ===================== -->
   <section id="tab-prog" hidden>
     <div class="card">
@@ -1117,6 +1183,9 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('finder')" style="margin-top:0">📖 Diccionario de acordes</h3>
       <p>Dos herramientas en una. <b>Construir</b>: eliges tónica y tipo (tríadas, sextas, séptimas, novenas, 11ª, 13ª, alterados...) y ves su fórmula y varias digitaciones por el mástil. <b>Identificar</b>: pones tú las notas (una por cuerda) y la app dice qué acorde es, con notación de barra (Do/Mi), si es fundamental o inversión, y otras formas de leer las mismas notas. Si tu digitación no es "de libro" (le falta la 5ª o lleva una nota añadida) te da la lectura más cercana y marca en rojo la nota que se sale de la fórmula; con Rasgueo y Arpegio la oyes entera. También explica por qué el <b>dim7 es simétrico</b> (se repite cada 3 trastes y tiene cuatro nombres). Al final, <b>Del nombre a la digitación</b>: escribes una progresión y te doy posiciones abiertas o la triada con sus inversiones, dentro de lo que da una mano.</p>
+    </div>
+    <div class="card"><h3 class="help-jump" onclick="goToTab('progresiones')" style="margin-top:0">🎼 Progresiones</h3>
+      <p>La teoría de cómo se encadenan los acordes y un catálogo real por estilos. Primero las tres funciones (tónica = casa, subdominante = viaje, dominante = tensión), las cadencias y los tres movimientos básicos. Después pop, rock, blues (12, 8 compases y menor), folk/latino y jazz: cada progresión suena, se explica por qué funciona, dónde se oye y cómo se toca, con una forma de acorde por cada uno. Al final hay una zona para construir la tuya y mandarla al analizador.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('prog')" style="margin-top:0">🧭 Analizar progresión</h3>
       <p>Escribes los acordes de una canción (Sol Lam Rem Do, o G Am Dm C) y la app deduce el tono, pone el número romano de cada acorde, marca los que se salen de la tonalidad (y si son dominantes secundarios o sustituciones de tritono) y dice qué escala tocar encima. Detecta también el cambio de tonalidad a mitad de canción, el blues y la menor armónica. Puedes transportar la progresión a otro tono y ver qué cejilla (capo) necesitarías.</p>
@@ -2207,6 +2276,259 @@ function renderCofHarmony(tonicPc,isMinor){
     g.appendChild(b);
   });
   renderCofChord();
+}
+/* ================= PROGRESIONES: teoría y estilos ================= */
+const PG_MS={slow:1900,mid:1350,fast:900};
+let pgTempo="mid",pgLoop=false,pgStyle="pop",pgSel=0,pgMin=false,pgBuild=[],pgTimers=[];
+const pgC=(off,q,rn)=>({off,q,rn});
+const PG_FN={T:{n:"Tónica",c:"#4FA8A0"},S:{n:"Subdominante",c:"#E4C766"},D:{n:"Dominante",c:"#C9654A"}};
+const PG_MAJ_FN={0:"T",2:"S",4:"T",5:"S",7:"D",9:"T",11:"D",10:"S",8:"S",3:"T",1:"D",6:"D"};
+const PG_MIN_FN={0:"T",2:"S",3:"T",5:"S",7:"D",8:"S",10:"D",1:"D",6:"D",9:"S"};
+function pgInfo(c,m){
+  const rt=(root+c.off)%12,tpl=tplByQ(c.q);
+  let f=(m==="min"?PG_MIN_FN:PG_MAJ_FN)[c.off]||"T";
+  if(c.q==="7"&&c.off!==0&&c.off!==5)f="D";
+  return {rt,tpl,name:nmS(rt)+((rt===0||rt===1)&&/^m(?!aj)/.test(tpl.sym||"")?" ":"")+(tpl.sym||""),fn:f};
+}
+function pgChipsHTML(chs,m,id){
+  return `<div class="pg-chips" ${id?`id="${id}"`:""}>`+chs.map((c,i)=>{const x=pgInfo(c,m);
+    return `<button class="pg-chip" data-i="${i}" style="--fc:${PG_FN[x.fn].c}" title="${PG_FN[x.fn].n}: pulsa para oírlo"><div class="rn">${c.rn}</div><div class="nm">${x.name}</div></button>`;}).join("")+`</div>`;
+}
+function pgStop(){
+  pgTimers.forEach(clearTimeout);pgTimers=[];
+  document.querySelectorAll("#tab-progresiones .pg-chip.now").forEach(x=>x.classList.remove("now"));
+  document.querySelectorAll("#tab-progresiones .pg-play.playing").forEach(b=>{b.classList.remove("playing");b.textContent="▶ Escuchar";});
+}
+function pgStrum(c,m){const x=pgInfo(c,m);try{strum(chordMidis(x.rt,x.tpl));}catch(e){console.warn("Audio no disponible:",e);}}
+/* Reproduce una lista de acordes resaltando su ficha dentro de `box` */
+function pgPlay(btn,chs,m,box){
+  if(btn&&btn.classList.contains("playing")){pgStop();return;}
+  pgStop();
+  if(btn){btn.classList.add("playing");btn.textContent="■ Parar";}
+  const ms=PG_MS[pgTempo],chips=box?[...box.querySelectorAll(".pg-chip")]:[];
+  const run=()=>{
+    chs.forEach((c,i)=>pgTimers.push(setTimeout(()=>{chips.forEach(x=>x.classList.remove("now"));if(chips[i])chips[i].classList.add("now");pgStrum(c,m);},i*ms)));
+    pgTimers.push(setTimeout(()=>{if(pgLoop)run();else pgStop();},chs.length*ms));
+  };
+  run();
+}
+function pgChipClicks(box,chs,m){
+  box.querySelectorAll(".pg-chip").forEach(b=>b.onclick=()=>{pgStop();box.querySelectorAll(".pg-chip").forEach(x=>x.classList.remove("now"));b.classList.add("now");pgStrum(chs[+b.dataset.i],m);});
+}
+const pgNames=(chs)=>chs.map(c=>c.rn).join(" – ");
+
+/* ---- datos ---- */
+const PG_BASIC_MAJ=[pgC(0,"maj","I"),pgC(2,"min","ii"),pgC(4,"min","iii"),pgC(5,"maj","IV"),pgC(7,"maj","V"),pgC(9,"min","vi"),pgC(11,"dim","vii°")];
+const PG_BASIC_MIN=[pgC(0,"min","i"),pgC(2,"dim","ii°"),pgC(3,"maj","♭III"),pgC(5,"min","iv"),pgC(7,"min","v"),pgC(8,"maj","♭VI"),pgC(10,"maj","♭VII")];
+const PG_FN_TXT={
+ maj:{0:"Tónica: es «casa». Aquí todo está en reposo; empezar y terminar aquí da sensación de final.",
+      2:"Subdominante (sustituto del IV): un paso fuera de casa, suave y de preparación; suena «a punto de» ir al V.",
+      4:"Tónica (suave): comparte dos notas con el I, así que suena a casa pero más etéreo, sin cerrar del todo.",
+      5:"Subdominante: se aleja de casa, abre el espacio. Va al V (tensión) o vuelve directo al I (el «amén»).",
+      7:"Dominante: tensión máxima. Su 3ª es la sensible, que está a un semitono de la tónica y «pide» resolver al I.",
+      9:"Tónica (relativa menor): también es casa, pero triste. Sustituye al I y da el giro emotivo de tantas canciones.",
+      11:"Dominante (débil): es un V7 sin la fundamental. Se usa poco como triada; en jazz aparece como V7."},
+ min:{0:"Tónica menor: la casa en modo menor.",2:"Subdominante disminuido: tensión suave antes del V, típico del ii–V–i del jazz.",
+      3:"Tónica relativa mayor: la «luz» dentro de una tonalidad menor.",5:"Subdominante menor: el acorde que aleja de casa en menor; muy expresivo.",
+      7:"Dominante «flojo»: el v menor de la escala natural. Para que tire de verdad a la tónica se cambia por un V mayor (de la menor armónica).",
+      8:"Subdominante (colorista): muy usado en rock y bandas sonoras; no resuelve, flota.",10:"Dominante suave: el ♭VII lleva a casa sin la tensión del V; es el sonido del rock y del folk."}
+};
+const PG_CADS=[
+ {n:"Cadencia auténtica (V – I)",m:"maj",ch:[pgC(7,"maj","V"),pgC(0,"maj","I")],t:"La llegada. La tensión del V se suelta en el I: la 7ª de la escala sube un semitono a la tónica y la 4ª baja a la 3ª. Es el punto final de casi cualquier canción."},
+ {n:"Cadencia plagal (IV – I)",m:"maj",ch:[pgC(5,"maj","IV"),pgC(0,"maj","I")],t:"El «amén» de los himnos: más suave y menos urgente que la auténtica. Suena a cierre cálido, sin tensión."},
+ {n:"Semicadencia (… – V)",m:"maj",ch:[pgC(0,"maj","I"),pgC(7,"maj","V")],t:"Termina en el V y se queda abierta, como una coma o una pregunta. Sirve para enlazar frases (el «compás de espera» antes de repetir)."},
+ {n:"Cadencia rota (V – vi)",m:"maj",ch:[pgC(7,"maj","V"),pgC(9,"min","vi")],t:"Esperabas el I y llega el vi: es otro acorde de tónica pero triste. Efecto de sorpresa suave; muy usada para alargar una frase."},
+ {n:"Cadencia completa (ii – V – I)",m:"maj",ch:[pgC(2,"min","ii"),pgC(7,"maj","V"),pgC(0,"maj","I")],t:"Subdominante → dominante → tónica: el viaje completo de tres pasos. Es la base armónica del jazz y de gran parte del pop."}
+];
+const PG_MOVES=[
+ {n:"Por quintas (el más fuerte)",m:"maj",ch:[pgC(0,"maj","I"),pgC(5,"maj","IV"),pgC(11,"dim","vii°"),pgC(4,"min","iii"),pgC(9,"min","vi"),pgC(2,"min","ii"),pgC(7,"maj","V"),pgC(0,"maj","I")],
+  t:"Cada acorde cae una quinta (o sube una cuarta) respecto al anterior: es la cadena que sigue el círculo de quintas. Suena a «caer hacia casa» porque cada acorde es como el V del siguiente. Es la columna vertebral del jazz y de la armonía clásica."},
+ {n:"Por terceras (suave)",m:"maj",ch:[pgC(0,"maj","I"),pgC(9,"min","vi"),pgC(5,"maj","IV"),pgC(2,"min","ii")],
+  t:"Bajar de tercera en tercera: Do → La menor → Fa → Re menor. Los acordes vecinos comparten dos notas, así que el cambio es suave, casi un cambio de color en lugar de un cambio de lugar."},
+ {n:"Por grados (el más cantable)",m:"maj",ch:[pgC(0,"maj","I"),pgC(2,"min","ii"),pgC(4,"min","iii"),pgC(5,"maj","IV"),pgC(7,"maj","V")],
+  t:"Subir acorde a acorde por la escala, como si armonizaras una escala ascendente. Sensación de crecimiento y de impulso, muy útil para subir un estribillo."}
+];
+const PG_BORROW=[
+ {n:"El IV menor (iv prestado)",m:"maj",ch:[pgC(0,"maj","I"),pgC(5,"maj","IV"),pgC(5,"min","iv"),pgC(0,"maj","I")],
+  t:"Cambias el IV mayor por el IV menor, que se «presta» de la tonalidad menor paralela. Su ♭6 (en Do: La♭) da un oscurecimiento agridulce justo antes de volver a casa."},
+ {n:"El ♭VII (mixolidio)",m:"maj",ch:[pgC(0,"maj","I"),pgC(10,"maj","♭VII"),pgC(5,"maj","IV"),pgC(0,"maj","I")],
+  t:"Un acorde mayor un tono por debajo de la tónica: no está en la escala mayor, viene del modo mixolidio. Es el sonido del rock, del folk y del blues rock."},
+ {n:"♭VI y ♭VII (rock épico)",m:"maj",ch:[pgC(0,"maj","I"),pgC(8,"maj","♭VI"),pgC(10,"maj","♭VII"),pgC(0,"maj","I")],
+  t:"Dos acordes prestados de la tonalidad menor, subiendo hacia el I. Suena a banda sonora y rock «de estadio»."},
+ {n:"Dominante secundario (V del V)",m:"maj",ch:[pgC(0,"maj","I"),pgC(2,"7","II7 (V/V)"),pgC(7,"7","V7"),pgC(0,"maj","I")],
+  t:"El II7 es el dominante del V: el II7 «empuja» al V igual que el V empuja al I. Un truco para que la llegada al V sea más sentida. En Do: Re7 → Sol7 → Do."}
+];
+function pgLib(){
+  const bv=BLUES_VARIANTS,bars=k=>bv[k].bars.map(([rn,off,q])=>pgC(off,q,rn));
+  return {
+  pop:{n:"Pop",intro:"El pop vive de bucles de 4 acordes que se repiten: cada uno se alcanza con un paso corto y el último deja «con ganas» de volver al primero. Casi todo sale de los acordes I, IV, V y vi.",
+   items:[
+   {n:"I – V – vi – IV",m:"maj",ch:[pgC(0,"maj","I"),pgC(7,"maj","V"),pgC(9,"min","vi"),pgC(5,"maj","IV")],
+    why:"Sales de casa (I), subes a la tensión (V), caes al relativo menor (vi: tristeza suave) y el IV abre el aire para volver al I. Cada paso es corto y el final «empuja» al principio, por eso el bucle no cansa.",
+    how:"Negras o corcheas rasgueadas con la misma figura en cada acorde. Prueba a cantar encima: casi cualquier melodía de la escala mayor encaja.",
+    where:"Let It Be, No Woman No Cry, With or Without You (cada una en una tonalidad distinta)."},
+   {n:"vi – IV – I – V",m:"maj",ch:[pgC(9,"min","vi"),pgC(5,"maj","IV"),pgC(0,"maj","I"),pgC(7,"maj","V")],
+    why:"Son los mismos cuatro acordes de arriba, pero empezando por el vi. Al caer el «hogar» sobre el acorde menor, el bucle suena más emotivo o épico. Cambiar por dónde empiezas cambia la emoción sin cambiar los acordes.",
+    how:"Funciona bien con un arpegio sencillo en el primer verso y rasgueo en el estribillo.",where:"Pop y baladas actuales (p. ej. Despacito)."},
+   {n:"I – vi – IV – V",m:"maj",ch:[pgC(0,"maj","I"),pgC(9,"min","vi"),pgC(5,"maj","IV"),pgC(7,"maj","V")],
+    why:"La progresión de los años 50: baja de tercera en tercera (I → vi → IV) y acaba con la tensión del V, que te devuelve al I. Es el «doo-wop».",
+    how:"Ritmo de tresillos (lento, 12/8) para el sonido clásico de baladas de los 50.",where:"Stand by Me y mucho doo-wop."},
+   {n:"I – IV – V – I",m:"maj",ch:[pgC(0,"maj","I"),pgC(5,"maj","IV"),pgC(7,"maj","V"),pgC(0,"maj","I")],
+    why:"Tres acordes que juntos contienen todas las notas de la escala mayor. Tónica, subdominante, dominante y vuelta: el viaje más básico de la armonía.",
+    how:"La primera progresión que conviene aprender: tres formas abiertas y ya puedes tocar cientos de canciones.",where:"Rock and roll, country, folk, blues rock."},
+   {n:"I – vi – ii – V",m:"maj",ch:[pgC(0,"maj","I"),pgC(9,"min","vi"),pgC(2,"min","ii"),pgC(7,"maj","V")],
+    why:"Una cadena de quintas dentro de la tonalidad (vi → ii → V → I) precedida del I. Cada acorde tira del siguiente y el V cierra el círculo hacia el I.",
+    how:"Es la «vuelta» clásica: en 4 compases te lleva de casa a casa, ideal para el final de una estrofa.",where:"Pop clásico, swing y jazz estándar."},
+   {n:"Canon de Pachelbel",m:"maj",ch:[pgC(0,"maj","I"),pgC(7,"maj","V"),pgC(9,"min","vi"),pgC(4,"min","iii"),pgC(5,"maj","IV"),pgC(0,"maj","I"),pgC(5,"maj","IV"),pgC(7,"maj","V")],
+    why:"Ocho acordes con el bajo bajando casi por grados (Do–Sol–La–Mi–Fa–Do–Fa–Sol): una escalera descendente que da sensación de elegancia y de camino sin prisa.",
+    how:"Con arpegios de corcheas queda precioso; también funciona en rasgueo lento.",where:"El Canon en Re de Pachelbel y cientos de canciones pop que lo copian."}
+   ]},
+  rock:{n:"Rock",intro:"El rock se apoya en acordes mayores «fuertes» (muchas veces power chords), en el ♭VII y en el ♭III prestados del modo menor y en bucles menores oscuros. Menos tensión de dominante, más empuje.",
+   items:[
+   {n:"I – ♭VII – IV",m:"maj",ch:[pgC(0,"maj","I"),pgC(10,"maj","♭VII"),pgC(5,"maj","IV"),pgC(0,"maj","I")],
+    why:"El ♭VII no está en la escala mayor: viene del modo mixolidio. Pasar del I al ♭VII suena a «rock sureño» porque la 7ª es menor (sin sensible, no hay tensión de resolución).",
+    how:"Rasgueo constante con palm mute y acento en los tiempos 2 y 4.",where:"Sweet Home Alabama (Re – Do – Sol)."},
+   {n:"I5 – IV5 – V5 (power chords)",m:"maj",ch:[pgC(0,"5","I5"),pgC(5,"5","IV5"),pgC(7,"5","V5"),pgC(5,"5","IV5")],
+    why:"Sin 3ª, un power chord (fundamental + quinta) no es mayor ni menor: queda pegado y con mucho cuerpo bajo distorsión. La tonalidad la dan las fundamentales del bajo, no el modo del acorde.",
+    how:"Sólo dos cuerdas por acorde: desliza la misma forma por el mástil. Es la forma más rápida de aprender rock.",where:"Gran parte del rock, punk y hard rock."},
+   {n:"I – ♭III – IV",m:"maj",ch:[pgC(0,"maj","I"),pgC(3,"maj","♭III"),pgC(5,"maj","IV"),pgC(0,"maj","I")],
+    why:"El ♭III (en Do: Mi♭) tampoco está en la escala mayor; viene de la menor. Suena potente y un poco «desafiante», típico del rock clásico.",how:"Acentúa el salto del ♭III al IV: es donde está la energía.",where:"Rock clásico y hard rock."},
+   {n:"I – ♭VII – ♭VI – ♭VII",m:"maj",ch:[pgC(0,"maj","I"),pgC(10,"maj","♭VII"),pgC(8,"maj","♭VI"),pgC(10,"maj","♭VII")],
+    why:"Dos acordes prestados de la menor que suben y bajan alrededor del I. No resuelve nunca del todo: suena a banda sonora y rock épico.",how:"Deja que suenen largos con distorsión suave.",where:"Rock épico y música de películas."},
+   {n:"i – ♭VII – ♭VI – ♭VII (menor)",m:"min",ch:[pgC(0,"min","i"),pgC(10,"maj","♭VII"),pgC(8,"maj","♭VI"),pgC(10,"maj","♭VII")],
+    why:"Todos los acordes son de la escala menor natural (eólica). El i es la casa y los otros tres giran alrededor sin tensión de dominante.",how:"Tócalo con power chords y palm mute para un sonido oscuro.",where:"Rock oscuro y hard rock."},
+   {n:"i – ♭VI – ♭III – ♭VII",m:"min",ch:[pgC(0,"min","i"),pgC(8,"maj","♭VI"),pgC(3,"maj","♭III"),pgC(10,"maj","♭VII")],
+    why:"El bucle menor moderno: los cuatro acordes son de la escala menor natural y todos «flotan» sin resolver fuerte, por eso gira en círculo y suena emotivo y épico a la vez.",how:"Muy bien con arpegios abiertos y un bajo marcando la fundamental.",where:"Rock alternativo, pop oscuro y trap melódico."},
+   {n:"Cadena de quintas (C – G – D – A – E)",m:"maj",ch:[pgC(0,"maj","I"),pgC(7,"maj","V"),pgC(2,"maj","II"),pgC(9,"maj","VI"),pgC(4,"maj","III")],
+    why:"Léela de derecha a izquierda: cada acorde es el dominante del anterior (E es el V de A, A el V de D, D el V de G, G el V de C). Una cadena de dominantes que cae hacia la tónica, aquí escrita al revés.",how:"Suena a ascenso continuo; deja que cada acorde dure un compás.",where:"Hey Joe."}
+   ]},
+  blues:{n:"Blues",intro:"El blues es una forma fija de 12 compases hecha con tres acordes dominantes (I7, IV7 y V7). Los acordes de 7ª dominante (mayores con ♭7) tienen tensión incluso en el I: por eso no suena a cierre, sino a conversación continua. La melodía suele «preguntar» en los primeros 4 compases, «repetir» en los siguientes 4 y «responder» en los últimos 4.",
+   items:[
+   {n:"Blues de 12 compases (básico)",m:"blues",ch:bars("basic"),why:"4 compases en el I, 2 en el IV, 2 en el I y el final V – IV – I – V que te devuelve al principio. Todo es una gran pregunta-respuesta: tónica, alejarse, volver, tensión, resolver.",
+    how:"Shuffle (ritmo ternario) o negras con palm mute. Cantar o tocar en la pentatónica menor y la escala de blues funciona sobre todo el esquema.",where:"El esquema de base de todo el blues, el rock and roll y el blues rock."},
+   {n:"Blues con cambio rápido al IV",m:"blues",ch:bars("quick"),why:"Igual que el básico, pero el segundo compás ya visita el IV y vuelve al I. Da movimiento al principio y evita 4 compases seguidos en el mismo acorde.",how:"Mismo shuffle; el cambio rápido se nota si marcas bien el IV en el compás 2.",where:"Muy habitual en blues eléctrico y rock and roll."},
+   {n:"Blues de jazz",m:"blues",ch:bars("jazz"),why:"Añade un acorde disminuido de paso (♯IV°7), un VI7 que prepara el ii y un ii–V–I en los compases 9–11. Cada compás tiene más información, pero la forma de 12 compases sigue igual.",how:"Voicings de 3 o 4 notas con la 3ª y la 7ª; en jazz apenas se toca la fundamental.",where:"Jazz-blues de Charlie Parker, Miles Davis y la tradición bebop."},
+   {n:"Blues menor de 12 compases",m:"min",ch:[pgC(0,"m7","i7"),pgC(0,"m7","i7"),pgC(0,"m7","i7"),pgC(0,"m7","i7"),pgC(5,"m7","iv7"),pgC(5,"m7","iv7"),pgC(0,"m7","i7"),pgC(0,"m7","i7"),pgC(8,"7","♭VI7"),pgC(7,"7","V7"),pgC(0,"m7","i7"),pgC(7,"7","V7")],
+    why:"El mismo esqueleto pero con acordes menores: i7 – iv7 – i7 y un final con ♭VI7 – V7 que baja y tensa antes de volver. Más oscuro y dramático.",how:"Tempo medio-lento y el sonido más suave: la pentatónica menor encaja directamente.",where:"Blues lentos y baladas blues-rock."},
+   {n:"Blues de 8 compases",m:"blues",ch:[pgC(0,"7","I7"),pgC(7,"7","V7"),pgC(5,"7","IV7"),pgC(5,"7","IV7"),pgC(0,"7","I7"),pgC(7,"7","V7"),pgC(0,"7","I7"),pgC(7,"7","V7")],
+    why:"Una versión más compacta: el V7 llega muy pronto y el esquema da más prisa. Se usa para canciones con estructura corta.",how:"Cada dos compases hay un cambio: mantén la figura rítmica constante.",where:"Blues acústico y rock and roll."},
+   {n:"Turnaround de blues",m:"blues",ch:[pgC(0,"7","I7"),pgC(5,"7","IV7"),pgC(0,"7","I7"),pgC(7,"7","V7")],
+    why:"Es el «final de frase»: los últimos compases del blues, que te devuelven al inicio. Termina en el V7 para que el siguiente I7 suene a recomienzo.",how:"Toca la última pareja de compases con una figura propia (un lick descendente) para señalar el final de la vuelta.",where:"Todos los blues de 12 compases."}
+   ]},
+  folk:{n:"Folk y latino",intro:"La música folk, flamenca y latina usa mucho la cadencia andaluza (que baja por grados) y la menor con V mayor. Hay acordes más abiertos y ritmos marcados.",
+   items:[
+   {n:"Cadencia andaluza i – ♭VII – ♭VI – V",m:"min",ch:[pgC(0,"min","i"),pgC(10,"maj","♭VII"),pgC(8,"maj","♭VI"),pgC(7,"maj","V")],
+    why:"El bajo baja por grados (La – Sol – Fa – Mi) y termina en el V mayor, que tira con fuerza al i. Es la columna del flamenco y se oye en el rock «andaluz».",how:"Rasgueado flamenco o simplemente rasgueo fuerte; el V final es el punto de máxima tensión.",where:"Flamenco, y Hit the Road Jack (La menor: Am – G – F – E)."},
+   {n:"i – iv – V (menor clásica)",m:"min",ch:[pgC(0,"min","i"),pgC(5,"min","iv"),pgC(7,"maj","V"),pgC(0,"min","i")],
+    why:"La versión menor del I–IV–V. El V se hace mayor (de la menor armónica) para que su 3ª, que es la sensible, tire con fuerza hacia la tónica.",how:"Ritmo marcado y rasgueo seco; muy dramático.",where:"Tango, música clásica, flamenco."},
+   {n:"I – IV – I – V",m:"maj",ch:[pgC(0,"maj","I"),pgC(5,"maj","IV"),pgC(0,"maj","I"),pgC(7,"maj","V")],
+    why:"El pulso de la balada folk y country: vas del I al IV, vuelves a casa y haces el V para repetir. Muy cómodo de cantar encima.",how:"Rasgueo alternado (bajo – rasgueo – bajo) como en el country.",where:"Folk, country y canciones de fogata."}
+   ]},
+  jazz:{n:"Jazz básico",intro:"El jazz usa acordes de cuatro notas (séptimas) y el movimiento por quintas descendentes como motor. La unidad básica es el ii–V–I. Hay más en la pestaña Acordes de 7ª.",
+   items:[
+   {n:"ii – V – I (mayor)",m:"maj",ch:[pgC(2,"m7","ii7"),pgC(7,"7","V7"),pgC(0,"maj7","Imaj7")],
+    why:"Subdominante, dominante y tónica con 7ªs. La 7ª de cada acorde baja a la 3ª del siguiente (la «voz que baja»), así que el tránsito es muy suave.",how:"Voicings de 3ª y 7ª en las cuerdas centrales; el bajo mueve la fundamental.",where:"Base del repertorio de estándares de jazz."},
+   {n:"I – vi – ii – V (vuelta)",m:"maj",ch:[pgC(0,"maj7","Imaj7"),pgC(9,"m7","vi7"),pgC(2,"m7","ii7"),pgC(7,"7","V7")],
+    why:"Una cadena de quintas dentro de la tonalidad. Cada acorde cae hacia el siguiente y termina en el V7 que te devuelve al I.",how:"Es la «vuelta» para sustituir a un I que dura mucho: llena un compás largo.",where:"Rhythm changes y mucho swing."},
+   {n:"iii – vi – ii – V – I",m:"maj",ch:[pgC(4,"m7","iii7"),pgC(9,"m7","vi7"),pgC(2,"m7","ii7"),pgC(7,"7","V7"),pgC(0,"maj7","Imaj7")],
+    why:"Una cadena larga de quintas descendentes diatónicas que acaba en el I. Cada acorde lleva al siguiente sin esfuerzo.",how:"Un acorde por compás o dos por compás en tempo ligero.",where:"Muchos estándares de jazz."},
+   {n:"ii – V – i (menor)",m:"min",ch:[pgC(2,"m7b5","iiø7"),pgC(7,"7","V7"),pgC(0,"m7","i7")],
+    why:"El mismo viaje en menor: un acorde semidisminuido de subdominante, un V7 con tensión (♭9, ♭13) y el i menor.",how:"Sobre el V7 se suena la escala menor armónica o la alterada.",where:"Estándares en tono menor."},
+   {n:"Sustitución de tritono",m:"maj",ch:[pgC(2,"m7","ii7"),pgC(1,"7","♭II7"),pgC(0,"maj7","Imaj7")],
+    why:"El V7 (Sol7) se sustituye por el ♭II7 (Re♭7): comparte las mismas dos notas centrales (3ª y 7ª), pero intercambiadas. La fundamental baja por semitono al I y da una línea de bajo cromática.",how:"La línea del bajo Re – Re♭ – Do es el sello.",where:"Jazz moderno y bossa nova."}
+   ]}
+  };
+}
+const PG_STYLES=["pop","rock","blues","folk","jazz"];
+/* ---- dibujo ---- */
+function pgDiagrams(chs,m){
+  const seen=new Set(),out=[];
+  chs.forEach(c=>{const x=pgInfo(c,m);if(seen.has(x.name))return;seen.add(x.name);
+    let sh=chordVoicings(x.rt,x.tpl,5);
+    if(x.tpl.q==="5"){ /* power chord: fundamental + quinta (+ octava) en la cuerda más grave */
+      const a=0,f=rootFretOn(a,x.rt),nt=powerShape(a,f),fr=new Array(OPEN.length).fill(null),tn=new Array(OPEN.length).fill(null);
+      nt.forEach(n=>{fr[n.s]=n.f;tn[n.s]=n.deg==="5"?1:0;});
+      sh=[{frets:fr,tones:tn,bass:a,pos:f}];
+    }
+    if(!sh.length){out.push(`<div><div class="pg-cn">${x.name}</div><p class="muted" style="font-size:12px">sin forma cómoda en este instrumento</p></div>`);return;}
+    const v=sh.find(s=>s.frets.some(f=>f===0))||sh[0];
+    out.push(`<div><div class="pg-cn" style="color:${PG_FN[x.fn].c}">${x.name} <span class="muted">${c.rn}</span></div>${voicingBoxHTML(v,x.tpl)}</div>`);});
+  return `<div class="posgrid posgrid-sm">${out.join("")}</div>`;
+}
+function renderProgresiones(){
+  const mname=m=>m==="min"?"menor":m==="blues"?"(blues)":"mayor";
+  document.getElementById("pgKeyPill").textContent=`Tónica actual: ${nmS(root)}`;
+  document.querySelectorAll("#pgTempoSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===pgTempo));
+  const lp=document.getElementById("pgLoopBtn");lp.classList.toggle("on",pgLoop);lp.setAttribute("aria-pressed",pgLoop?"true":"false");
+  /* 1. funciones */
+  const basic=pgMin?PG_BASIC_MIN:PG_BASIC_MAJ,m=pgMin?"min":"maj";
+  document.querySelectorAll("#pgModeSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="min")===pgMin));
+  const fbox=document.getElementById("pgFuncGrid");
+  fbox.innerHTML=pgChipsHTML(basic,m);
+  const fInfo=document.getElementById("pgFuncInfo");
+  fInfo.innerHTML=`<p class="muted" style="font-size:13px;margin:0">Pulsa un acorde para oírlo y leer qué hace.</p>`;
+  fbox.querySelectorAll(".pg-chip").forEach((b,i)=>b.onclick=()=>{
+    pgStop();fbox.querySelectorAll(".pg-chip").forEach(x=>x.classList.remove("now"));b.classList.add("now");
+    const c=basic[i],x=pgInfo(c,m);pgStrum(c,m);
+    fInfo.innerHTML=`<p style="margin:0"><b style="color:${PG_FN[x.fn].c}">${c.rn} · ${x.name} — ${PG_FN[x.fn].n}.</b> ${PG_FN_TXT[m][c.off]}</p>`;});
+  /* 2. cadencias, movimientos, prestados */
+  const mini=(id,list)=>{
+    const box=document.getElementById(id);
+    box.innerHTML=list.map((x,k)=>`<div class="pg-mini"><div class="pg-mini-h"><b>${x.n}</b> <span class="muted">${pgNames(x.ch)}</span> <button class="btn pg-play" data-k="${k}">▶ Escuchar</button></div>${pgChipsHTML(x.ch,x.m)}<p class="muted" style="font-size:13px;margin:0">${x.t}</p></div>`).join("");
+    box.querySelectorAll(".pg-mini").forEach((el,k)=>{
+      const x=list[k],chipsBox=el.querySelector(".pg-chips");
+      pgChipClicks(chipsBox,x.ch,x.m);
+      el.querySelector(".pg-play").onclick=e=>pgPlay(e.currentTarget,x.ch,x.m,chipsBox);});
+  };
+  mini("pgCadList",PG_CADS);mini("pgMoveList",PG_MOVES);mini("pgBorrowList",PG_BORROW);
+  /* 3. biblioteca por estilos */
+  const lib=pgLib(),st=lib[pgStyle];
+  document.querySelectorAll("#pgStyleSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===pgStyle));
+  if(pgSel>=st.items.length)pgSel=0;
+  document.getElementById("pgStyleIntro").textContent=st.intro;
+  const list=document.getElementById("pgItems");
+  list.innerHTML=st.items.map((it,i)=>`<button class="degcard${i===pgSel?" on":""}" data-i="${i}" style="text-align:left"><div class="q" style="font-size:13px;font-weight:700;margin:0">${it.n}</div><div class="nn" style="font-size:11px">${nmS(root)} ${mname(it.m)}${it.ch.length>6?" · "+it.ch.length+" acordes":""}</div></button>`).join("");
+  list.querySelectorAll(".degcard").forEach(b=>b.onclick=()=>{pgStop();pgSel=+b.dataset.i;renderProgresiones();});
+  const it=st.items[pgSel];
+  const det=document.getElementById("pgDetail");
+  det.innerHTML=`<h3 style="margin:0 0 4px">${it.n}</h3>
+    <p class="muted" style="font-size:12px;margin:0">${pgNames(it.ch)} · tonalidad: ${nmS(root)} ${mname(it.m)}</p>
+    ${pgChipsHTML(it.ch,it.m,"pgDetailChips")}
+    <div class="pg-legend"><span><i style="background:${PG_FN.T.c}"></i>Tónica (reposo)</span><span><i style="background:${PG_FN.S.c}"></i>Subdominante (movimiento)</span><span><i style="background:${PG_FN.D.c}"></i>Dominante (tensión)</span></div>
+    <p style="margin:12px 0"><button class="btn pg-play" id="pgDetailPlay">▶ Escuchar</button> <button class="btn" id="pgToAnalyze">🧭 Analizar en «Analizar progresión» →</button></p>
+    <p style="margin:6px 0"><b>Por qué funciona.</b> ${it.why}</p>
+    <p style="margin:6px 0"><b>Cómo tocarla.</b> ${it.how}</p>
+    <p style="margin:6px 0"><b>Dónde se oye.</b> ${it.where}</p>
+    <h4 style="margin:16px 0 4px">Cómo se toca en la guitarra</h4>
+    <p class="muted" style="font-size:12px;margin:0 0 8px">Una forma cómoda por acorde (la más abierta, si la hay); en el Diccionario de acordes tienes más. Pulsa un punto para oírlo.</p>
+    ${pgDiagrams(it.ch,it.m)}`;
+  const cb=document.getElementById("pgDetailChips");pgChipClicks(cb,it.ch,it.m);
+  document.getElementById("pgDetailPlay").onclick=e=>pgPlay(e.currentTarget,it.ch,it.m,cb);
+  det.querySelectorAll(".mdot").forEach(d=>d.onclick=()=>{try{pluck(OPEN[+d.dataset.s]+ +d.dataset.f,ctx().currentTime);}catch(e){}});
+  document.getElementById("pgToAnalyze").onclick=()=>pgSendToAnalyze(it.ch,it.m);
+  /* 4. construye la tuya */
+  const pal=[...PG_BASIC_MAJ,pgC(10,"maj","♭VII"),pgC(5,"min","iv"),pgC(2,"7","II7"),pgC(7,"7","V7")];
+  const pb=document.getElementById("pgPalette");
+  pb.innerHTML=pal.map((c,i)=>{const x=pgInfo(c,"maj");return `<button class="pg-chip" data-i="${i}" style="--fc:${PG_FN[x.fn].c}"><div class="rn">${c.rn}</div><div class="nm">${x.name}</div></button>`;}).join("");
+  pb.querySelectorAll(".pg-chip").forEach(b=>b.onclick=()=>{const c=pal[+b.dataset.i];pgStop();pgStrum(c,"maj");if(pgBuild.length<12)pgBuild.push(c);renderPgBuild();});
+  renderPgBuild();
+}
+function renderPgBuild(){
+  const box=document.getElementById("pgMine");
+  box.innerHTML=pgBuild.length?pgChipsHTML(pgBuild,"maj","pgMineChips"):`<p class="muted" style="font-size:13px;margin:6px 0">Pulsa acordes de arriba para construir tu progresión (hasta 12).</p>`;
+  const cb=document.getElementById("pgMineChips");if(cb)pgChipClicks(cb,pgBuild,"maj");
+  const has=pgBuild.length>0;
+  ["pgMinePlay","pgMineUndo","pgMineClear","pgMineAnalyze"].forEach(id=>document.getElementById(id).disabled=!has);
+  const pl=document.getElementById("pgMinePlay");pl.classList.remove("playing");pl.textContent="▶ Escuchar";
+  pl.onclick=e=>pgPlay(e.currentTarget,pgBuild,"maj",document.getElementById("pgMineChips"));
+  document.getElementById("pgMineUndo").onclick=()=>{pgStop();pgBuild.pop();renderPgBuild();};
+  document.getElementById("pgMineClear").onclick=()=>{pgStop();pgBuild=[];renderPgBuild();};
+  document.getElementById("pgMineAnalyze").onclick=()=>pgSendToAnalyze(pgBuild,"maj");
+}
+function pgSendToAnalyze(chs,m){
+  pgStop();
+  progText=chs.map(c=>{const x=pgInfo(c,m);return x.name.replace("♯","#").replace(/♭/g,"b");}).join(" ");
+  progSel=0;progTarget=null;tab="prog";renderAll();window.scrollTo({top:0,behavior:"smooth"});
 }
 /* ================= RENDER: ARMONIZACIÓN ================= */
 function renderHarmMelody(){
@@ -4752,8 +5074,9 @@ function renderCondGated(tabId,renderFn,tabLabel,explain,cond,gateClass){
 function renderAll(){
   document.body.dataset.tab=tab;
   if(tab!=="prog")stopProg();
+  if(tab!=="progresiones")pgStop();
   if(tab!=="blues"){stopBlues();pwTimers.forEach(clearTimeout);pwTimers=[];}
-  ["intervalos","afinaciones","escala","modos","circulo","armonia","septimas","cuartas","triadas","arpegios","licks","caged","finder","prog","blues","practica","ayuda"].forEach(t=>document.getElementById("tab-"+t).hidden=(t!==tab));
+  ["intervalos","afinaciones","escala","modos","circulo","armonia","septimas","cuartas","triadas","arpegios","licks","caged","finder","progresiones","prog","blues","practica","ayuda"].forEach(t=>document.getElementById("tab-"+t).hidden=(t!==tab));
   document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   const tabsToggleLabel=document.getElementById("tabsToggleLabel");
   const activeTabBtn=document.querySelector("#tabs button.on");
@@ -4773,6 +5096,7 @@ function renderAll(){
   if(tab==="finder"){renderBuilder();renderFinder();renderDimSym();}
   if(tab==="afinaciones"){renderTunings();renderTuner();}
   updateStringGapsHint();
+  if(tab==="progresiones")renderProgresiones();
   if(tab==="prog")renderProg();
   if(tab==="blues")renderBlues();
   if(tab==="practica")renderQuiz();
@@ -4852,6 +5176,10 @@ document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button"
  try{if(localStorage.getItem("topbarMin")==="1")fold(true);}catch(e){}}
 {const tb=document.querySelector(".topbar"),setH=()=>document.documentElement.style.setProperty("--topbar-h",(getComputedStyle(tb).position==="sticky"?Math.round(tb.getBoundingClientRect().height):0)+"px");
  setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(tb);window.addEventListener("resize",setH);}
+document.getElementById("pgTempoSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgTempo=b.dataset.v;pgStop();renderProgresiones();};
+document.getElementById("pgLoopBtn").onclick=()=>{pgLoop=!pgLoop;renderProgresiones();};
+document.getElementById("pgModeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgMin=b.dataset.v==="min";pgStop();renderProgresiones();};
+document.getElementById("pgStyleSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgStyle=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
