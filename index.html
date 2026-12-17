@@ -997,6 +997,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <div class="card">
       <h3 style="margin-top:0">4. Progresiones: canciones y estilos</h3>
       <div class="seg" id="pgStyleSeg"><button data-v="songs" class="on">🎵 Canciones conocidas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
+      <div class="seg" id="pgGenreSeg" style="margin:10px 0 0;display:inline-flex" hidden><button data-v="all" class="on">Todas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="folk">Folk y latino</button><button data-v="blues">Blues</button><button data-v="jazz">Jazz</button></div>
       <p id="pgStyleIntro" style="margin:10px 0"></p>
       <div class="grid7" id="pgItems" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
       <div id="pgDetail" class="pg-detail"></div>
@@ -2279,7 +2280,7 @@ function renderCofHarmony(tonicPc,isMinor){
 }
 /* ================= PROGRESIONES: teoría y estilos ================= */
 const PG_MS={slow:1900,mid:1350,fast:900};
-let pgTempo="mid",pgLoop=false,pgStyle="songs",pgSel=0,pgMin=false,pgBuild=[],pgTimers=[];
+let pgGenre="all",pgTempo="mid",pgLoop=false,pgStyle="songs",pgSel=0,pgMin=false,pgBuild=[],pgTimers=[];
 const pgC=(off,q,rn)=>({off,q,rn});
 const PG_FN={T:{n:"Tónica",c:"#4FA8A0"},S:{n:"Subdominante",c:"#E4C766"},D:{n:"Dominante",c:"#C9654A"}};
 const PG_MAJ_FN={0:"T",2:"S",4:"T",5:"S",7:"D",9:"T",11:"D",10:"S",8:"S",3:"T",1:"D",6:"D"};
@@ -2472,8 +2473,45 @@ function pgLib(){
    S("Fly Me to the Moon · Bart Howard","maj",[pc(9,"m7","vi7"),pc(2,"m7","ii7"),pc(7,"7","V7"),pc(0,"maj7","Imaj7"),pc(5,"maj7","IVmaj7"),pc(11,"m7b5","viiø7"),pc(4,"7","III7"),pc(9,"m7","vi7")],
     "El círculo de quintas completo: empieza en el vi y cada acorde cae una quinta hasta volver a casa. Es el ejemplo clásico de una canción que se escribe sola siguiendo el círculo.","Original en Do mayor / La menor · estrofa."),
    S("Johnny B. Goode · Chuck Berry","blues",bars("basic"),
-    "El blues de 12 compases tal cual, con tres acordes dominantes. La melodía pregunta, repite y responde sobre el mismo esqueleto.","Original en Si♭ mayor · toda la canción.")
+    "El blues de 12 compases tal cual, con tres acordes dominantes. La melodía pregunta, repite y responde sobre el mismo esqueleto.","Original en Si♭ mayor · toda la canción."),
+   S("Imagine · John Lennon","maj",[pc(0,"maj","I"),pc(0,"maj7","Imaj7"),pc(5,"maj","IV")],
+    "Casi no hay tensión: el I pasa al Imaj7 con sólo añadir la 7ª mayor (un color suave) y el IV abre el espacio. Sin dominante en toda la estrofa: por eso suena a calma y a ensueño.","Original en Do mayor · estrofa."),
+   S("Yesterday · The Beatles","maj",[pc(0,"maj","I"),pc(11,"m7","ii7 (de vi)"),pc(4,"7","V7 (de vi)"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(7,"7","V7"),pc(0,"maj","I")],
+    "El Mim7 – La7 es un ii–V que apunta al vi (Re menor) en lugar de al I: un «desvío» que da el toque nostálgico. Después baja al IV y cierra con V7 – I.","Original en Fa mayor · estrofa."),
+   S("Stand By Me · Ben E. King","maj",[pc(0,"maj","I"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(7,"maj","V")],
+    "La progresión de los años 50 (I–vi–IV–V). El bajo hace la melodía y la progresión sólo acompaña: demuestra que los cuatro acordes de siempre aguantan una canción entera.","Original en La mayor · toda la canción."),
+   S("No Woman, No Cry · Bob Marley","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(0,"maj","I"),pc(5,"maj","IV"),pc(0,"maj","I"),pc(7,"maj","V")],
+    "Primero el bucle I–V–vi–IV y después I–IV–I–V: una pregunta («¿dónde vamos?») y su respuesta, con un ritmo de reggae que acentúa el contratiempo.","Original en Do mayor · estrofa."),
+   S("Viva la Vida · Coldplay","maj",[pc(5,"maj","IV"),pc(7,"maj","V"),pc(0,"maj","I"),pc(9,"min","vi")],
+    "Empieza por el IV en lugar del I: el oído no sabe dónde está «casa» hasta el tercer acorde. Es un bucle sin comienzo claro, por eso se siente como un ascenso continuo.","Original en La♭ mayor · estrofa."),
+   S("Shape of You · Ed Sheeran","min",[pc(0,"min","i"),pc(5,"min","iv"),pc(8,"maj","♭VI"),pc(10,"maj","♭VII")],
+    "Bucle menor de cuatro acordes: el i y el iv son menores, y el ♭VI y el ♭VII suben hacia el i sin tensión de dominante. Suena oscuro pero bailable.","Original en Do♯ menor · estrofa."),
+   S("Despacito · Luis Fonsi","maj",[pc(9,"min","vi"),pc(5,"maj","IV"),pc(0,"maj","I"),pc(7,"maj","V")],
+    "Los mismos acordes del I–V–vi–IV pero empezando por el vi: la tónica real sólo aparece en el tercer acorde. Con un ritmo latino sobre ellos, cambia por completo el carácter.","Original en Re mayor / Si menor · estrofa."),
+   S("Perfect · Ed Sheeran","maj",[pc(0,"maj","I"),pc(9,"min","vi"),pc(5,"maj","IV"),pc(7,"maj","V")],
+    "La progresión de los años 50 reciclada: más de sesenta años después sigue funcionando porque el viaje es perfecto, casa – casa triste – viaje – tensión.","Original en La♭ mayor · estrofa."),
+   S("Riptide · Vance Joy","maj",[pc(9,"min","vi"),pc(7,"maj","V"),pc(0,"maj","I"),pc(0,"maj","I")],
+    "El vi (menor) baja al V y cae en el I: tres acordes con el bajo bajando por grados. Es una de las progresiones más fáciles para tocar con ukelele o guitarra.","Estrofa."),
+   S("Don't Stop Believin' · Journey","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(9,"min","vi"),pc(5,"maj","IV")],
+    "El mismo bucle I–V–vi–IV que Let It Be, pero con rock de estadio encima: mismo esqueleto, otro color. El rasgueo con distorsión y el ritmo hacen todo el trabajo.","Original en Mi mayor · estrofa."),
+   S("With or Without You · U2","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(9,"min","vi"),pc(5,"maj","IV")],
+    "Otra vez I–V–vi–IV, ahora lento y atmosférico: la repetición hipnótica del bucle es lo que sostiene toda la canción, con muy poca variación.","Original en Re mayor · toda la canción."),
+   S("Back in Black · AC/DC","maj",[pc(0,"maj","I"),pc(10,"maj","♭VII"),pc(5,"maj","IV")],
+    "El ♭VII y el IV con un I fuerte: el rock mixolidio de Sweet Home Alabama pero más seco y duro. Sin tercera, sin florituras: pura fuerza.","Original en Mi mayor · riff principal."),
+   S("Bad Moon Rising · Creedence","maj",[pc(0,"maj","I"),pc(7,"maj","V"),pc(5,"maj","IV"),pc(0,"maj","I")],
+    "I–V–IV–I: baja del V al IV en vez de subir, lo contrario del I–IV–V de siempre. Ese «descenso» le da un aire rodante y de carretera.","Original en Re mayor · estrofa."),
+   S("Wild Thing · The Troggs","maj",[pc(0,"maj","I"),pc(5,"maj","IV"),pc(7,"maj","V"),pc(5,"maj","IV")],
+    "Tres acordes que giran I–IV–V–IV: el rock más básico. Con power chords y un riff marcado, es la primera canción de garage-rock que aprenden muchos guitarristas.","Original en La mayor · estrofa y riff."),
+   S("Louie Louie · The Kingsmen","maj",[pc(0,"maj","I"),pc(5,"maj","IV"),pc(7,"min","v"),pc(5,"maj","IV")],
+    "El v menor en lugar del V mayor: no tiene sensible, así que no tira con fuerza hacia el I. Eso da ese aire descuidado y «redondo» tan propio del rock de garaje.","Original en La mayor · toda la canción."),
+   S("Smells Like Teen Spirit · Nirvana","min",[pc(0,"5","i5"),pc(5,"5","iv5"),pc(3,"5","♭III5"),pc(8,"5","♭VI5")],
+    "Con power chords (sin tercera) no se oye si es mayor o menor: queda sólo la fundamental y la quinta. Los cuatro acordes salen de la escala menor, y la distorsión hace el resto.","Original en Fa menor · riff principal."),
+   S("Sultans of Swing · Dire Straits","min",[pc(0,"min","i"),pc(10,"maj","♭VII"),pc(8,"maj","♭VI"),pc(7,"maj","V")],
+    "De nuevo la cadencia andaluza: el bajo baja por grados (Re – Do – Si♭ – La) hasta el V mayor. El mismo esqueleto que Hit the Road Jack, pero con el sonido limpio y el fraseo de Knopfler encima.","Original en Re menor · estrofa.")
+
    ]};
+  const G={"Let It Be":"pop","Hey Jude":"pop","Hallelujah":"pop","Knockin' on Heaven's Door":"rock","Hotel California":"rock","Creep":"rock","Zombie":"rock","All Along the Watchtower":"rock","House of the Rising Sun":"folk","Hit the Road Jack":"folk","Sweet Home Alabama":"rock","Hey Joe":"rock","Canon en Re":"pop","Autumn Leaves":"jazz","Fly Me to the Moon":"jazz","Johnny B. Goode":"blues","Imagine":"pop","Yesterday":"pop","Stand By Me":"pop","No Woman, No Cry":"pop","Viva la Vida":"pop","Shape of You":"pop","Despacito":"pop","Perfect":"pop","Riptide":"pop","Don't Stop Believin'":"rock","With or Without You":"rock","Back in Black":"rock","Bad Moon Rising":"rock","Wild Thing":"rock","Louie Louie":"rock","Smells Like Teen Spirit":"rock","Sultans of Swing":"rock"};
+  L.songs.items.forEach(it=>{it.g=G[it.n.split(" · ")[0]]||"pop";});
   return {songs:L.songs,...L};
 }
 const PG_STYLES=["songs","pop","rock","blues","folk","jazz"];
@@ -2521,12 +2559,15 @@ function renderProgresiones(){
   /* 3. biblioteca por estilos */
   const lib=pgLib(),st=lib[pgStyle];
   document.querySelectorAll("#pgStyleSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===pgStyle));
-  if(pgSel>=st.items.length)pgSel=0;
+  const its=(pgStyle==="songs"&&pgGenre!=="all")?st.items.filter(x=>x.g===pgGenre):st.items;
+  const gs=document.getElementById("pgGenreSeg");gs.hidden=pgStyle!=="songs";
+  gs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===pgGenre));
+  if(pgSel>=its.length)pgSel=0;
   document.getElementById("pgStyleIntro").textContent=st.intro;
   const list=document.getElementById("pgItems");
-  list.innerHTML=st.items.map((it,i)=>`<button class="degcard${i===pgSel?" on":""}" data-i="${i}" style="text-align:left"><div class="q" style="font-size:13px;font-weight:700;margin:0">${it.n}</div><div class="nn" style="font-size:11px">${nmS(root)} ${mname(it.m)}${it.ch.length>6?" · "+it.ch.length+" acordes":""}</div></button>`).join("");
+  list.innerHTML=its.map((it,i)=>`<button class="degcard${i===pgSel?" on":""}" data-i="${i}" style="text-align:left"><div class="q" style="font-size:13px;font-weight:700;margin:0">${it.n}</div><div class="nn" style="font-size:11px">${nmS(root)} ${mname(it.m)}${it.ch.length>6?" · "+it.ch.length+" acordes":""}</div></button>`).join("");
   list.querySelectorAll(".degcard").forEach(b=>b.onclick=()=>{pgStop();pgSel=+b.dataset.i;renderProgresiones();});
-  const it=st.items[pgSel];
+  const it=its[pgSel];
   const det=document.getElementById("pgDetail");
   det.innerHTML=`<h3 style="margin:0 0 4px">${it.n}</h3>
     <p class="muted" style="font-size:12px;margin:0">${pgNames(it.ch)} · tonalidad: ${nmS(root)} ${mname(it.m)}</p>
@@ -5216,6 +5257,7 @@ document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button"
 document.getElementById("pgTempoSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgTempo=b.dataset.v;pgStop();renderProgresiones();};
 document.getElementById("pgLoopBtn").onclick=()=>{pgLoop=!pgLoop;renderProgresiones();};
 document.getElementById("pgModeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgMin=b.dataset.v==="min";pgStop();renderProgresiones();};
+document.getElementById("pgGenreSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgGenre=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
 document.getElementById("pgStyleSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;pgStyle=b.dataset.v;pgSel=0;pgStop();renderProgresiones();};
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
