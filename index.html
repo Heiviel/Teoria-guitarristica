@@ -280,15 +280,6 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
       <div style="overflow-x:auto"><table id="invTable"></table></div>
       <p class="hint">💡 Pulsa una fila: suena el intervalo original y, justo después, su inversión (la misma nota grave, una 8ª más arriba). Regla rápida: el número cambia a 9 menos el original (2ª↔7ª, 3ª↔6ª, 4ª↔5ª) y mayor↔menor, justo sigue justo.</p>
     </div>
-      <div class="card">
-      <h3 style="margin-top:0">Afinación: las cuerdas al aire</h3>
-      <p>Cada cuerda al aire está a una 4ª de la anterior (5 semitonos), salvo la 3ª a la 2ª, que es una 3ª mayor (4). Eso es justo lo que permite afinar de oído: pisando una cuerda en el traste adecuado suena la misma nota que la siguiente al aire. Pulsa una cuerda para oírla.</p>
-      <div class="controls" id="tuneStrings"></div>
-      <div class="fb-scroll"><div class="fretboard" id="fbTune"></div></div>
-      <h3>Afinar por trastes</h3>
-      <div class="controls" id="tunePairs"></div>
-      <p class="hint" id="tuneHint"></p>
-    </div>
   </section>
 
   <!-- ===================== ESCALA ===================== -->
@@ -322,6 +313,15 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
         <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>Tónica elegida arriba</span>
       </div>
       <p class="hint">💡 Pulsa cualquier nota para oírla. Cambia entre sostenidos y bemoles con el selector de arriba: son la misma nota con otro nombre.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Afinación: las cuerdas al aire</h3>
+      <p>Cada cuerda al aire está a una 4ª de la anterior (5 semitonos), salvo la 3ª a la 2ª, que es una 3ª mayor (4). Eso es justo lo que permite afinar de oído: pisando una cuerda en el traste adecuado suena la misma nota que la siguiente al aire. Pulsa una cuerda para oírla.</p>
+      <div class="controls" id="tuneStrings"></div>
+      <div class="fb-scroll"><div class="fretboard" id="fbTune"></div></div>
+      <h3>Afinar por trastes</h3>
+      <div class="controls" id="tunePairs"></div>
+      <p class="hint" id="tuneHint"></p>
     </div>
   </section>
 
@@ -1079,8 +1079,8 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
     <div class="card"><h3 class="help-jump" onclick="goToTab('blues')" style="margin-top:0">🔥 Blues y power chords</h3>
       <p>Los power chords (fundamental + quinta) del I, el IV y el V dibujados juntos, con el atajo para localizarlos en el mástil. Debajo, el blues de 12 compases en tres variantes (básico, con cambio rápido y de jazz): se toca compás a compás con power chords o con acordes de 7ª, a la velocidad que elijas, y puedes ponerlo en bucle para improvisar encima.</p>
     </div>
-    <div class="card"><h3 class="help-jump" onclick="goToTab('intervalos')" style="margin-top:0">🎚️ Afinación (en Intervalos)</h3>
-      <p>Al final de la pestaña Intervalos: pulsa cada cuerda al aire para oírla (con su frecuencia) y usa "Afinar por trastes" para entrenar el truco de afinar de oído: la nota de una cuerda en cierto traste iguala a la siguiente al aire.</p>
+    <div class="card"><h3 class="help-jump" onclick="goToTab('afinaciones')" style="margin-top:0">🎚️ Afinar de oído (en Afinaciones y drops)</h3>
+      <p>Al final de la pestaña Afinaciones y drops: pulsa cada cuerda al aire para oírla (con su frecuencia) y usa "Afinar por trastes" para entrenar el truco de afinar de oído: la nota de una cuerda en cierto traste iguala a la siguiente al aire.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('practica')" style="margin-top:0">🎯 Práctica</h3>
       <p>5 modos de entrenamiento: adivina el grado, la calidad del acorde, el intervalo, la nota en el mástil (con un modo fácil de solo notas naturales y los 7 primeros trastes) o el acorde que se marca al azar en el diapasón. Tras responder, ves la digitación correcta (y la tuya si fallaste) para comparar.</p>
@@ -4700,7 +4700,7 @@ function renderAll(){
   const activeTabBtn=document.querySelector("#tabs button.on");
   if(tabsToggleLabel&&activeTabBtn)tabsToggleLabel.textContent=activeTabBtn.textContent;
   syncTopSelect();
-  if(tab==="intervalos"){renderIntervals();renderIvFb();renderIntervalInversion();renderTuner();}
+  if(tab==="intervalos"){renderIntervals();renderIvFb();renderIntervalInversion();}
   if(tab==="escala")renderScaleTab();
   if(tab==="modos")renderModes();
   if(tab==="circulo"){renderCircle();renderCofInfo();}
@@ -4712,7 +4712,7 @@ function renderAll(){
   if(tab==="licks")renderLicksTab();
   if(tab==="caged")renderCondGated("caged",renderCaged,"CAGED",(INSTRUMENTS[instrumentKey].hasCaged?"Las 5 formas de acorde abierto (C-A-G-E-D) son acordes de guitarra en afinación estándar (o bajada por igual, como medio tono abajo). Con «"+tuningLabel(currentTuning())+"» las cuerdas ya no guardan esas distancias — elige una afinación estándar o bajada, arriba, para usar esta pestaña.":"Las 5 formas de acorde abierto (C-A-G-E-D) son una tradición específica de la guitarra de 6 cuerdas con afinación estándar. No existe un equivalente directo en "+INSTRUMENTS[instrumentKey].name.toLowerCase()+" — cambia a Guitarra arriba para usar esta pestaña."),()=>INSTRUMENTS[instrumentKey].hasCaged&&tuningShift()!==null,"instrument-gate");
   if(tab==="finder"){renderBuilder();renderFinder();renderDimSym();}
-  if(tab==="afinaciones")renderTunings();
+  if(tab==="afinaciones"){renderTunings();renderTuner();}
   updateStringGapsHint();
   if(tab==="prog")renderProg();
   if(tab==="blues")renderBlues();
