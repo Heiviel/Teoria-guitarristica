@@ -110,6 +110,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .dot.dim2{opacity:.28}
 .dot.flash{box-shadow:0 0 0 4px #fff,0 0 14px 4px rgba(255,255,255,.7);transform:translate(-50%,-50%) scale(1.22);z-index:6}
 .dot.fx-bend{animation:dotBend .16s ease-out forwards}
+.dot.fx-bend::after{content:attr(data-bend);position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.65);border-radius:6px;padding:1px 6px;white-space:nowrap;pointer-events:none}
 @keyframes dotBend{to{transform:translate(-50%,calc(-50% - var(--bend,10px))) scale(1.22)}}
 .dot.fx-vib{animation:dotVib .09s ease-in-out infinite alternate}
 @keyframes dotVib{from{transform:translate(-50%,calc(-50% - 3px)) scale(1.22)}to{transform:translate(-50%,calc(-50% + 3px)) scale(1.22)}}
@@ -3974,7 +3975,8 @@ function renderPhrases(){
         const clear=()=>el.querySelectorAll(".dot.flash,.dot.fx-bend,.dot.fx-vib").forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));
         phraseTimers.push(setTimeout(()=>{clear();dots().forEach(d=>{d.classList.add("flash");
           if(tc==="b"){/* regla de la guitarra: en las cuerdas agudas (1ª-3ª) el bend se empuja hacia la 6ª cuerda; en las graves, hacia la 1ª */
-          d.style.setProperty("--bend",((x.s>=OPEN.length/2?-1:1)*9*Math.ceil(e.amt||1))+"px");d.classList.add("fx-bend");}});},on));
+          /* semitono (½) = recorrido corto; tono (1) = el doble; 1½ = el triple */
+          const am=e.amt||1;d.style.setProperty("--bend",((x.s>=OPEN.length/2?-1:1)*11*am)+"px");d.dataset.bend=am===1?"½":am===2?"1":am===3?"1½":am/2;d.classList.add("fx-bend");}});},on));
         if(tc==="v")phraseTimers.push(setTimeout(()=>dots().forEach(d=>d.classList.add("fx-vib")),on+dur*350)); /* el vibrato del audio arranca al 35 % de la nota */
         phraseTimers.push(setTimeout(()=>{dots().forEach(d=>d.classList.remove("flash","fx-bend","fx-vib"));},off));
         t+=dur;});
