@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#161A24">
 <title>Guitarra · Teoría Visual</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,6 +24,14 @@ h3{font-size:15px;color:var(--teal-soft);margin:14px 0 6px}
 p{font-size:14px;line-height:1.55;color:var(--ivory)}
 .muted{color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+html{color-scheme:dark}
+:focus-visible{outline:2px solid var(--brass-soft);outline-offset:2px}
+button,select,input,label,.help-jump,.eder-letter{touch-action:manipulation}
+table{font-variant-numeric:tabular-nums}
+h1,h2,h3{text-wrap:balance}
+.skip-link{position:absolute;left:-999px;top:8px;background:var(--brass);color:var(--bg);padding:8px 14px;border-radius:8px;font-weight:600;z-index:100}
+.skip-link:focus{left:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 button{font-family:'Inter',sans-serif;cursor:pointer;border:none;border-radius:8px;font-size:14px}
 button:disabled{opacity:.35;cursor:not-allowed}
 select{background:var(--surface2);color:var(--ivory);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
@@ -206,6 +215,7 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 </style>
 </head>
 <body>
+<a class="skip-link" href="#tabs">Saltar a las pestañas</a>
 <div class="wrap">
   <div class="topbar">
   <header>
@@ -4695,7 +4705,7 @@ function renderAll(){
   if(tab!=="prog")stopProg();
   if(tab!=="blues"){stopBlues();pwTimers.forEach(clearTimeout);pwTimers=[];}
   ["intervalos","afinaciones","escala","modos","circulo","armonia","septimas","cuartas","triadas","arpegios","licks","caged","finder","prog","blues","practica","ayuda"].forEach(t=>document.getElementById("tab-"+t).hidden=(t!==tab));
-  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.t===tab;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   const tabsToggleLabel=document.getElementById("tabsToggleLabel");
   const activeTabBtn=document.querySelector("#tabs button.on");
   if(tabsToggleLabel&&activeTabBtn)tabsToggleLabel.textContent=activeTabBtn.textContent;
@@ -5007,6 +5017,25 @@ function initPianos(){
     go();
   });
 }
+/* ================= ACCESIBILIDAD: etiquetas, teclado y avisos ================= */
+const ARIA_LABELS={selRoot:"Tónica",selMode:"Escala o modo",selInstrument:"Instrumento",selTuning:"Afinación",selNoteSystem:"Nombres de las notas",selAccidental:"Sostenidos o bemoles",
+ selHarmSet:"Juego de cuerdas",selHarmInv:"Inversión",selSevSet:"Juego de cuerdas",selSevInv:"Inversión",selQuartSet:"Juego de cuerdas",selQuartInv:"Inversión",
+ selTriadSrc:"Origen de la tríada",selTriadQ:"Tipo de tríada",selTriadDisp:"Disposición (cerrada, drop 2, drop 3)",selTriadDouble:"Dobles cuerdas",selStringSet:"Juego de cuerdas",selInversion:"Inversión",
+ selPairMode:"Modo para los pares de tríadas",selPairIdx:"Par de tríadas",selSuperBase:"Acorde base de la superposición",selCycleSet:"Juego de cuerdas del ciclo",selArpSet:"Juego de cuerdas",
+ selArpFType:"Tipo de arpegio",selArpFStr:"Cuerda de la fundamental",selArpFDir:"Dirección",selArpFTarget:"Nota objetivo",selArpFApp:"Aproximación",
+ selLickScale:"Escala del lick",selLickPos:"Posición",selLickPattern:"Patrón",selLickDir:"Dirección",selLickLen:"Longitud",selLickTempo:"Tempo",
+ selBendType:"Tipo de bend",selBendStr:"Cuerda del bend",selNpDeg:"Acorde",selNpPair:"Salto entre notas del acorde",selNpType:"Tipo de figura",selNpDir:"Dirección",
+ selPhrase:"Frase",selPhraseZone:"Zona del mástil",selBuildRoot:"Fundamental del acorde",selBuildType:"Tipo de acorde",selDimRoot:"Fundamental del acorde disminuido",
+ selProgTarget:"Tonalidad destino",selPwStr:"Cuerda de la fundamental",selBluesVariant:"Variante del blues",selBluesBpm:"Tempo",selBluesSound:"Sonido",
+ selBlueChord:"Acorde del blues",selBlueZone:"Zona del mástil",selPentChord:"Tipo de acorde",chordProgInput:"Acordes de la progresión",progInput:"Acordes de la progresión"};
+Object.entries(ARIA_LABELS).forEach(([id,l])=>{const el=document.getElementById(id);if(el&&!el.getAttribute("aria-label"))el.setAttribute("aria-label",l);});
+["tuneHint","bendInfo","npInfo","phraseInfo","blueInfo","blueProgInfo","pwInfo","cofInfo","arpFInfo","bluesTip"].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute("aria-live","polite");});
+/* Elementos que son un div/h3 con onclick: botones para teclado y lector de pantalla */
+document.querySelectorAll(".help-jump,.eder-letter").forEach(el=>{
+  el.setAttribute("role","button");el.tabIndex=0;
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click();}});
+});
+document.querySelectorAll(".eder-letter").forEach(el=>{if(!el.getAttribute("aria-label"))el.setAttribute("aria-label","Nota de la dedicatoria "+el.textContent.trim());});
 window.addEventListener("resize",()=>renderAll());
 document.getElementById("trophyBadge").textContent=`🏆 0/${TROPHIES.length}`;
 quizNew();renderAll();initPianos();
