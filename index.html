@@ -201,6 +201,15 @@ body[data-tab="circulo"] .cof-main-layout>.card:first-child{position:sticky;top:
 /* En móvil y tableta la barra superior ocupa más de media pantalla: que no se quede fija */
 @media(max-width:1100px){.topbar{position:static}}
 .tabs-toggle{display:none}
+.topbar-fold{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:-6px 0 8px}
+.topbar-fold button{background:none;border:1px solid var(--line);color:var(--teal-soft);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
+.topbar-fold button:hover{color:var(--ivory);border-color:var(--teal-soft)}
+#foldSummary{font-size:13px;color:var(--ivory);opacity:.85;margin-right:auto;display:none}
+body.topbar-min .topbar>header,body.topbar-min .topbar>.controls{display:none}
+body.topbar-min .topbar{padding-top:12px}
+body.topbar-min .topbar-fold{margin:0 0 10px}
+body.topbar-min #foldSummary{display:block}
+@media(max-width:600px){.topbar-fold{display:none}body.topbar-min .topbar>header,body.topbar-min .topbar>.controls{display:revert}}
 @media(max-width:600px){
   .tabs-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);color:var(--ivory);border:1px solid var(--line);border-radius:8px;padding:11px 14px;font-weight:600;font-size:14px}
   .tabs-toggle .chevron{color:var(--teal-soft);transition:transform .2s ease}
@@ -249,6 +258,7 @@ body[data-tab="circulo"] .cof-main-layout>.card:first-child{position:sticky;top:
     </select>
   </div>
 
+  <div class="topbar-fold"><span id="foldSummary"></span><button type="button" id="btnFold" aria-expanded="true" aria-controls="tabs">▴ Plegar barra</button></div>
   <button type="button" class="tabs-toggle" id="tabsToggle" aria-expanded="false" aria-controls="tabs">
     <span id="tabsToggleLabel">Intervalos</span><span class="chevron">▾</span>
   </button>
@@ -4741,6 +4751,8 @@ function renderCondGated(tabId,renderFn,tabLabel,explain,cond,gateClass){
 }
 function renderAll(){
   document.body.dataset.tab=tab;
+  {const t=i=>{const e=document.getElementById(i);return e&&e.selectedOptions[0]?e.selectedOptions[0].textContent:"";};
+   const fs=document.getElementById("foldSummary");if(fs)fs.textContent=`${t("selRoot")} · ${t("selMode")} · ${t("selInstrument")||""}`.replace(/ · $/,"");}
   if(tab!=="prog")stopProg();
   if(tab!=="blues"){stopBlues();pwTimers.forEach(clearTimeout);pwTimers=[];}
   ["intervalos","afinaciones","escala","modos","circulo","armonia","septimas","cuartas","triadas","arpegios","licks","caged","finder","prog","blues","practica","ayuda"].forEach(t=>document.getElementById("tab-"+t).hidden=(t!==tab));
@@ -4837,6 +4849,9 @@ function closeTabsMenu(){document.getElementById("tabs").classList.remove("expan
 function goToTab(t){tab=t;renderAll();closeTabsMenu();window.scrollTo({top:0,behavior:"smooth"});}
 document.getElementById("btnCofAll").onclick=()=>{cofAllOpen=!cofAllOpen;renderCofChord();};
 document.getElementById("segCofQ").onclick=e=>{const b=e.target.closest("button");if(!b)return;cofSeventh=b.dataset.v==="sev";if(cofSelected)renderCofInfo();};
+{const fold=min=>{document.body.classList.toggle("topbar-min",min);const b=document.getElementById("btnFold");b.textContent=min?"▾ Desplegar barra":"▴ Plegar barra";b.setAttribute("aria-expanded",min?"false":"true");try{localStorage.setItem("topbarMin",min?"1":"0");}catch(e){}};
+ document.getElementById("btnFold").onclick=()=>fold(!document.body.classList.contains("topbar-min"));
+ try{if(localStorage.getItem("topbarMin")==="1")fold(true);}catch(e){}}
 document.getElementById("tabsToggle").onclick=()=>{
   const nav=document.getElementById("tabs");
   const open=nav.classList.toggle("expanded");
