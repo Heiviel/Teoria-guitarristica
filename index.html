@@ -229,6 +229,17 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 @media(max-width:640px){.slabel{left:-26px}}
 /* En móvil y tableta la barra superior ocupa más de media pantalla: que no se quede fija */
 @media(max-width:1100px){.topbar{position:static}}
+/* Pantallas bajas (iPad en horizontal, portátiles pequeños): la barra desplegada ocuparía casi la mitad, así que solo se queda fija si está plegada */
+@media(max-height:899px){body:not(.topbar-min) .topbar{position:static}}
+/* Táctil (iPad, móvil): objetivos de toque más grandes y campos a 16px para que Safari no haga zoom al enfocarlos */
+@media(pointer:coarse){
+  select,input[type=text],input:not([type]),textarea{font-size:16px}
+  .btn,.btn-gold,.controls button,.seg button{min-height:42px}
+  .mini-fb-play{min-width:40px;min-height:34px;font-size:13px;padding:4px 10px}
+  .fold-all-btn{min-height:38px;padding:6px 14px}
+  .fold-caret{min-width:34px;min-height:34px}
+  .pg-chip{min-height:52px}
+}
 .tabs-toggle{display:none}
 .topbar-fold{display:flex;justify-content:center;margin:10px 0 -26px;position:relative;z-index:2}
 .topbar-fold button{background:var(--surface2);border:1px solid var(--line);color:var(--teal-soft);border-radius:0 0 12px 12px;border-top:none;padding:3px 30px 4px;font-size:15px;line-height:1;font-weight:600;cursor:pointer;min-width:90px;box-shadow:0 4px 10px -4px rgba(0,0,0,.6);transition:background .15s,color .15s}
