@@ -287,7 +287,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <select id="selRoot"></select>
     <select id="selMode"></select>
     <button class="btn" id="btnPlayScale">▶ Escuchar escala</button>
-    <button class="btn" id="btnNamesGlobal">Ver: Grados/Roles 🔁</button>
+    <button class="btn" id="btnNamesGlobal">Ver: Grados/Roles</button>
     <select id="selInstrument"></select>
     <select id="selTuning" title="Afinación"></select>
     <select id="selNoteSystem">
@@ -321,7 +321,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <button data-t="prog">Analizar progresión</button>
     <button data-t="blues">Blues y power chords</button>
     <button data-t="practica">Práctica</button>
-    <button data-t="ayuda">❓ Ayuda</button>
+    <button data-t="ayuda">Ayuda</button>
   </nav>
   <div class="topbar-fold"><button type="button" id="btnFold" aria-expanded="true" aria-controls="tabs" aria-label="Plegar menú" title="Plegar menú"><span class="fold-arrow">▴</span></button></div>
   </div>
@@ -337,7 +337,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <div class="card">
       <h3 id="ivFbTitle">Intervalo en el mástil</h3>
       <div class="controls">
-        <button class="btn" id="btnIvAll">Ver todos los intervalos a la vez 👁</button>
+        <button class="btn" id="btnIvAll">Ver todos los intervalos a la vez</button>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbIntervals"></div></div>
       <div class="legend" id="ivLegend">
@@ -788,9 +788,9 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         </select>
       </div>
       <div class="controls">
-        <button class="btn-gold" id="btnLickGen">🎲 Generar lick</button>
+        <button class="btn-gold" id="btnLickGen">Generar lick</button>
         <button class="btn" id="btnLickPlay">▶ Reproducir</button>
-        <button class="btn" id="btnLickSave">💾 Guardar</button>
+        <button class="btn" id="btnLickSave">Guardar</button>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbLick"></div></div>
       <p class="hint">💡 La tablatura se lee de izquierda a derecha, como cualquier tab real: <b>5h7</b> = hammer-on (pulsa el 5, liga al 7 sin volver a tocar), <b>7p5</b> = pull-off, <b>10b11</b> = bend de medio tono (pisas el 10 y empujas hasta que suene como el 11; con <b>b12</b> serían un tono), <b>7v</b> = vibrato. Los <b>patrones</b> (grupos de 3 y 4, terceras, zigzag) son ejercicios: recorren la caja con un esquema fijo, subiendo, bajando o ambas, para ganar velocidad y aprenderte el mapa. En el mástil, el color marca lo mismo: dorado=picada, teal=ligado, rojo=bend, morado=vibrato. Se escucha de verdad, no es solo un símbolo.</p>
@@ -902,12 +902,12 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
           <button data-v="grado" class="on">Adivina el grado</button>
           <button data-v="calidad">Mayor / menor / dim</button>
           <button data-v="intervalo">Intervalos</button>
-          <button data-v="nota">¿Qué nota es? 👁</button>
-          <button data-v="acorde">Identifica el acorde 🎸</button>
+          <button data-v="nota">¿Qué nota es?</button>
+          <button data-v="acorde">Identifica el acorde</button>
         </div>
         <label id="lblQuizEasy" style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px" hidden><input type="checkbox" id="chkQuizEasy"> Fácil: solo notas naturales y los 7 primeros trastes</label>
         <span class="pill" id="quizScore">Aciertos: 0/0</span>
-        <span class="pill" id="trophyBadge" title="Logros desbloqueados">🏆 0/8</span>
+        <span class="pill" id="trophyBadge" title="Logros desbloqueados">Trofeos 0/8</span>
       </div>
       <p class="muted" id="quizPrompt" style="font-size:13px"></p>
       <div class="fb-scroll" id="quizFbWrap" hidden><div class="fretboard" id="fbQuiz"></div></div>
@@ -1001,7 +1001,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <span class="pill" id="pgKeyPill"></span>
         <span class="muted" style="font-size:12px">Cambia la tónica en la barra de arriba y todo se transporta.</span>
         <div class="seg" id="pgTempoSeg" aria-label="Velocidad"><button data-v="slow">Lento</button><button data-v="mid" class="on">Normal</button><button data-v="fast">Rápido</button></div>
-        <button class="btn" id="pgLoopBtn" aria-pressed="false">🔁 Repetir</button>
+        <button class="btn" id="pgLoopBtn" aria-pressed="false">Repetir</button>
       </div>
     </div>
     <div class="card">
@@ -1024,7 +1024,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     </div>
     <div class="card">
       <h3 style="margin-top:0">4. Progresiones: canciones y estilos</h3>
-      <div class="seg" id="pgStyleSeg"><button data-v="songs" class="on">🎵 Canciones conocidas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
+      <div class="seg" id="pgStyleSeg"><button data-v="songs" class="on">Canciones conocidas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="blues">Blues</button><button data-v="folk">Folk y latino</button><button data-v="jazz">Jazz básico</button></div>
       <div class="seg" id="pgGenreSeg" style="margin:10px 0 0;display:inline-flex" hidden><button data-v="all" class="on">Todas</button><button data-v="pop">Pop</button><button data-v="rock">Rock</button><button data-v="folk">Folk y latino</button><button data-v="blues">Blues</button><button data-v="jazz">Jazz</button></div>
       <p id="pgStyleIntro" style="margin:10px 0"></p>
       <div class="grid7" id="pgItems" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
@@ -1040,7 +1040,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
       <p class="muted" style="font-size:13px">Pulsa acordes de la tonalidad (los colores son las funciones) para encadenarlos. Cada pulsación suena. Cuando te guste, escúchala entera o mándala al analizador.</p>
       <div class="pg-chips" id="pgPalette"></div>
       <div id="pgMine"></div>
-      <p style="margin:8px 0"><button class="btn" id="pgMinePlay">▶ Escuchar</button> <button class="btn" id="pgMineUndo">⌫ Quitar último</button> <button class="btn" id="pgMineClear">Borrar</button> <button class="btn" id="pgMineAnalyze">🧭 Analizar →</button></p>
+      <p style="margin:8px 0"><button class="btn" id="pgMinePlay">▶ Escuchar</button> <button class="btn" id="pgMineUndo">Quitar último</button> <button class="btn" id="pgMineClear">Borrar</button> <button class="btn" id="pgMineAnalyze">Analizar →</button></p>
     </div>
   </section>
 
@@ -1488,7 +1488,7 @@ function checkTrophies(){
     if(!trophiesUnlocked.has(tr.id)&&tr.check()){trophiesUnlocked.add(tr.id);queueTrophy(tr);}
   });
   const badge=document.getElementById("trophyBadge");
-  if(badge)badge.textContent=`🏆 ${trophiesUnlocked.size}/${TROPHIES.length}`;
+  if(badge)badge.textContent=`Trofeos ${trophiesUnlocked.size}/${TROPHIES.length}`;
 }
 
 /* ================= TEORÍA (dinámica por modo) ================= */
@@ -1943,7 +1943,7 @@ function renderIntervals(){
     b.innerHTML=`<b>${iv.n}</b><div class="st">${iv.s} semitono${iv.s===1?"":"s"} · ${iv.d}</div>`;
     if(iv.s===curIv)b.style.borderColor="var(--brass)";
     b.onclick=()=>{curIv=iv.s;ivAll=false;renderIntervals();renderIvFb();
-      const btn=document.getElementById("btnIvAll");btn.textContent="Ver todos los intervalos a la vez 👁";btn.style.outline="none";
+      const btn=document.getElementById("btnIvAll");btn.textContent="Ver todos los intervalos a la vez";btn.style.outline="none";
       const tpc=root%12,ipc=(root+iv.s)%12;
       flashPitchClasses("fbIntervals",iv.s===0?[tpc]:[tpc,ipc],.5);
       try{arp([48+root+12,48+root+12+iv.s],.5,.9);}catch(e){console.warn("Audio no disponible:",e);}};
@@ -2705,7 +2705,7 @@ function renderProgresiones(){
     ${pgChipsHTML(it.ch,it.m,"pgDetailChips")}
     <div class="pg-legend"><span><i style="background:${PG_FN.T.c}"></i>Tónica (reposo)</span><span><i style="background:${PG_FN.S.c}"></i>Subdominante (movimiento)</span><span><i style="background:${PG_FN.D.c}"></i>Dominante (tensión)</span></div>
     </div><div class="pg-top-r"><div class="minipiano" id="pgPiano"></div></div></div>
-    <p style="margin:12px 0 2px"><button class="btn pg-play" id="pgDetailPlay" data-lbl="▶ Con su ritmo">▶ Con su ritmo</button> <button class="btn pg-play" id="pgDetailPlain" data-lbl="▶ Solo los acordes">▶ Solo los acordes</button> <button class="btn" id="pgToAnalyze">🧭 Analizar en «Analizar progresión» →</button></p>
+    <p style="margin:12px 0 2px"><button class="btn pg-play" id="pgDetailPlay" data-lbl="▶ Con su ritmo">▶ Con su ritmo</button> <button class="btn pg-play" id="pgDetailPlain" data-lbl="▶ Solo los acordes">▶ Solo los acordes</button> <button class="btn" id="pgToAnalyze">Analizar en «Analizar progresión» →</button></p>
     <p class="pg-feel">«Con su ritmo» toca el acompañamiento típico (${PG_FEEL_N[feel]}) con bajo y batería. Es el <i>estilo</i> de la canción, no su melodía (que no se incluye).</p>
     <p style="margin:6px 0"><b>Por qué funciona.</b> ${it.why}</p>
     ${it.how?`<p style="margin:6px 0"><b>Cómo tocarla.</b> ${it.how}</p>`:""}
@@ -3542,7 +3542,7 @@ function fxClear(el,timers){
 function renderLick(){
   const el=document.getElementById("fbLick");
   const tabEl=document.getElementById("lickTab");
-  if(!lickSeq.length){el.innerHTML="";tabEl.textContent="Pulsa \"🎲 Generar lick\" para crear una frase nueva.";return;}
+  if(!lickSeq.length){el.innerHTML="";tabEl.textContent="Pulsa \"Generar lick\" para crear una frase nueva.";return;}
   const geo=fbBase(el);
   const rootPc=root%12;
   const linkColor={pick:"#C9A227",hammer:"#4FA8A0",pull:"#4FA8A0",repeat:"#C9A227"};
@@ -4085,7 +4085,7 @@ function renderSavedLicks(){
     const instName=(INSTRUMENTS[item.instrumentKey]||{}).name||item.instrumentKey;
     return `<div class="saved-lick-item" data-id="${item.id}">
       <div><b>${item.name}</b><span class="muted" style="font-size:11px;display:block">${NN[item.root%12]} · ${item.date} · ${instName}${item.tuningId&&item.tuningId!=="std"&&(TUNINGS[item.instrumentKey]||[]).find(t=>t.id===item.tuningId)?" ("+tuningLabel(TUNINGS[item.instrumentKey].find(t=>t.id===item.tuningId))+")":""} · ${item.seq.length} notas</span></div>
-      <div class="sl-actions"><button class="btn" data-act="open">▶ Abrir</button><button class="btn" data-act="del">🗑</button></div>
+      <div class="sl-actions"><button class="btn" data-act="open">▶ Abrir</button><button class="btn" data-act="del">Borrar</button></div>
     </div>`;
   }).join("");
   wrap.querySelectorAll(".saved-lick-item").forEach(el=>{
@@ -5599,8 +5599,8 @@ document.getElementById("tabsToggle").onclick=()=>{
   document.getElementById("tabsToggle").setAttribute("aria-expanded",open?"true":"false");
 };
 document.getElementById("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderAll();closeTabsMenu();});
-document.getElementById("btnIvAll").onclick=e=>{ivAll=!ivAll;e.target.textContent=ivAll?"Ver un solo intervalo":"Ver todos los intervalos a la vez 👁";e.target.style.outline=ivAll?"2px solid var(--brass)":"none";renderIvFb();};
-document.getElementById("btnNamesGlobal").onclick=e=>{showNames=!showNames;e.target.textContent=showNames?"Ver: Notas 🔁":"Ver: Grados/Roles 🔁";renderAll();};
+document.getElementById("btnIvAll").onclick=e=>{ivAll=!ivAll;e.target.textContent=ivAll?"Ver un solo intervalo":"Ver todos los intervalos a la vez";e.target.style.outline=ivAll?"2px solid var(--brass)":"none";renderIvFb();};
+document.getElementById("btnNamesGlobal").onclick=e=>{showNames=!showNames;e.target.textContent=showNames?"Ver: Notas":"Ver: Grados/Roles";renderAll();};
 document.getElementById("btnPlayScale").onclick=playCurrentScale;
 document.getElementById("selStringSet").onchange=e=>{if(triadDisp==="closed")ssIdx=+e.target.value;else trOpenSet=+e.target.value;renderTriads();};
 document.getElementById("selTriadDisp").onchange=e=>{triadDisp=e.target.value;trOpenSet=0;renderTriads();};
@@ -5839,7 +5839,7 @@ document.querySelectorAll(".help-jump,.eder-letter").forEach(el=>{
 });
 document.querySelectorAll(".eder-letter").forEach(el=>{if(!el.getAttribute("aria-label"))el.setAttribute("aria-label","Nota de la dedicatoria "+el.textContent.trim());});
 window.addEventListener("resize",()=>renderAll());
-document.getElementById("trophyBadge").textContent=`🏆 0/${TROPHIES.length}`;
+document.getElementById("trophyBadge").textContent=`Trofeos 0/${TROPHIES.length}`;
 quizNew();renderAll();initPianos();
 </script>
 <div id="trophyEpicOverlay" class="trophy-epic-overlay" hidden></div>
