@@ -230,6 +230,13 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .cof-right{display:flex;flex-direction:column;gap:18px;min-width:0}
 @media(max-width:820px){.cof-main-layout{grid-template-columns:1fr}}
 @media(max-width:640px){.slabel{left:-26px}}
+/* Vista de zurdo: etiquetas de cuerda, cejuela y títulos pasan al lado derecho */
+.lefty .nut{left:auto!important;right:0;border-radius:0 3px 3px 0}
+.lefty .slabel{left:auto;right:-30px;text-align:left}
+.lefty .mini-fb-card{padding:12px 48px 22px 12px}
+.lefty .mini-fb .mnut{left:auto!important;right:0;border-radius:0 2px 2px 0}
+.lefty .mini-fb .mslabel{left:auto;right:-34px;text-align:left}
+.lefty .mini-fb .mstartlabel{left:auto;right:2px}
 /* En móvil y tableta la barra superior ocupa más de media pantalla: que no se quede fija */
 @media(max-width:1100px){.topbar{position:static}}
 /* Pantallas bajas (iPad en horizontal, portátiles pequeños): la barra desplegada ocuparía casi la mitad, así que solo se queda fija si está plegada */
@@ -288,6 +295,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     <select id="selMode"></select>
     <button class="btn" id="btnPlayScale">▶ Escuchar escala</button>
     <button class="btn" id="btnNamesGlobal">Ver: Grados/Roles</button>
+    <button class="btn" id="btnLefty" aria-pressed="false" title="Refleja los mástiles y los diagramas para tocar con la mano izquierda en el mástil al revés">Zurdo: no</button>
     <select id="selInstrument"></select>
     <select id="selTuning" title="Afinación"></select>
     <select id="selNoteSystem">
@@ -1771,6 +1779,8 @@ function positionWindows(pcsOverride){
 }
 
 /* ================= AUDIO ================= */
+let lefty=false;try{lefty=localStorage.getItem("zurdo")==="1";}catch(e){}
+if(lefty)document.documentElement.classList.add("lefty");
 let ACtx=null, master=null, OUTN=null; /* OUTN: salida alternativa (para poder callar un ritmo programado) */
 function ctx(){ if(!ACtx){ACtx=new (window.AudioContext||window.webkitAudioContext)(); master=ACtx.createGain(); master.gain.value=1; master.connect(ACtx.destination);} if(ACtx.state==="suspended")ACtx.resume(); return ACtx; }
 /* Karplus-Strong: cuerda pulsada por modelado físico (ruido filtrado en un bucle de retardo).
@@ -1883,10 +1893,14 @@ function fbBase(el){
   el.innerHTML="";
   const W=el.clientWidth||1100;
   const NS=OPEN.length;
-  const fx=f=>12+FPOS[f]*(W-26);
-  const nx=f=>f===0?14:(fx(f-1)+fx(f))/2;
+  const sc=el.closest&&el.closest(".fb-scroll"); /* zurdo: el mástil se abre mirando a la cejuela (derecha) */
+  if(sc){if(lefty&&sc.dataset.lf!=="1"){sc.dataset.lf="1";requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth;});}else if(!lefty&&sc.dataset.lf==="1"){delete sc.dataset.lf;sc.scrollLeft=0;}}
+  const fx0=f=>12+FPOS[f]*(W-26);
+  const nx0=f=>f===0?14:(fx0(f-1)+fx0(f))/2;
+  const M=x=>lefty?W-x:x; /* vista de zurdo: el mástil se refleja (cejuela a la derecha) */
+  const fx=f=>M(fx0(f)),nx=f=>M(nx0(f));
   const sy=row=>18+row*((230-40)/(NS-1));
-  const oct=document.createElement("div");oct.className="octzone";oct.style.left=fx(12)+"px";oct.style.width=(fx(FRETS)-fx(12))+"px";el.appendChild(oct);
+  const oct=document.createElement("div");oct.className="octzone";oct.style.left=Math.min(fx(12),fx(FRETS))+"px";oct.style.width=Math.abs(fx(FRETS)-fx(12))+"px";el.appendChild(oct);
   const nut=document.createElement("div");nut.className="nut";nut.style.left="0";el.appendChild(nut);
   for(let f=1;f<=FRETS;f++){const d=document.createElement("div");d.className="fret"+(f===12?" oct":"");d.style.left=fx(f)+"px";el.appendChild(d);
     const n=document.createElement("div");n.className="fnum"+(f===12?" octn":"");n.style.left=nx(f)+"px";n.textContent=f;el.appendChild(n);}
@@ -2049,13 +2063,15 @@ function miniFretboardHTML(title, win, rowsData, compact, barreGroups){
   const hasOpen=win.start===0;
   const cellStart=hasOpen?1:win.start;
   const nCells=Math.max(1,win.end-cellStart+1);
-  const xFor=f=>(f-cellStart+0.5)/nCells*100;
+  const LX=pct=>lefty?100-pct:pct; /* zurdo: diagrama reflejado */
+  const xFor=f=>LX((f-cellStart+0.5)/nCells*100);
+  const OUT=lefty?"calc(100% + 14px)":"-14px";
   const yForSIdx=sIdx=>{const row=OPEN.length-1-sIdx;return 12+row*((100-24)/(OPEN.length-1));};
   let html=`<div class="mini-fb-card"><div class="posbox-title">${title} <button class="mini-fb-play" title="Reproducir esta posición">▶</button></div><div class="mini-fb${compact?" compact":""}">`;
-  if(hasOpen)html+=`<div class="mnut" style="left:0%"></div>`;
-  else{html+=`<div class="mfret" style="left:0%"></div><div class="mstartlabel">${cellStart}º traste</div>`;}
-  for(let i=1;i<=nCells;i++)html+=`<div class="mfret" style="left:${i/nCells*100}%"></div>`;
-  for(let i=0;i<nCells;i++)html+=`<div class="mfnum" style="left:${(i+0.5)/nCells*100}%">${cellStart+i}</div>`;
+  if(hasOpen)html+=`<div class="mnut" style="left:${LX(0)}%"></div>`;
+  else{html+=`<div class="mfret" style="left:${LX(0)}%"></div><div class="mstartlabel">${cellStart}º traste</div>`;}
+  for(let i=1;i<=nCells;i++)html+=`<div class="mfret" style="left:${LX(i/nCells*100)}%"></div>`;
+  for(let i=0;i<nCells;i++)html+=`<div class="mfnum" style="left:${LX((i+0.5)/nCells*100)}%">${cellStart+i}</div>`;
   (barreGroups||[]).forEach(g=>{
     if(g.fret<cellStart)return;
     const yA=yForSIdx(g.from),yB=yForSIdx(g.to);
@@ -2071,12 +2087,12 @@ function miniFretboardHTML(title, win, rowsData, compact, barreGroups){
     html+=`<div class="mstring" style="top:${y}%;height:${1+row*0.5}px"></div>`;
     html+=`<div class="mslabel" style="top:${y}%">${OPEN.length-sIdx}ª</div>`;
     const d=rowsData[sIdx];
-    if(d&&d.muted)html+=`<div class="mmute" style="left:-14px;top:${y}%">✕</div>`;
+    if(d&&d.muted)html+=`<div class="mmute" style="left:${OUT};top:${y}%">✕</div>`;
     else if(d&&d.notes)d.notes.forEach(n=>{
       const pc=(OPEN[sIdx]+n.fret)%12;
       const cc=n.charNote?" note-char":"";
       if(n.fret===0){
-        html+=`<div class="mdot openn${n.isRoot?" root":""}${cc}" style="left:-14px;top:${y}%;background:${n.color}" data-s="${sIdx}" data-f="0" data-pc="${pc}" title="cuerda al aire">${n.label}</div>`;
+        html+=`<div class="mdot openn${n.isRoot?" root":""}${cc}" style="left:${OUT};top:${y}%;background:${n.color}" data-s="${sIdx}" data-f="0" data-pc="${pc}" title="cuerda al aire">${n.label}</div>`;
       } else {
         html+=`<div class="mdot${n.isRoot?" root":""}${cc}" style="left:${xFor(n.fret)}%;top:${y}%;background:${n.color}" data-s="${sIdx}" data-f="${n.fret}" data-pc="${pc}">${n.label}</div>`;
       }
@@ -5600,6 +5616,8 @@ document.getElementById("tabsToggle").onclick=()=>{
 };
 document.getElementById("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderAll();closeTabsMenu();});
 document.getElementById("btnIvAll").onclick=e=>{ivAll=!ivAll;e.target.textContent=ivAll?"Ver un solo intervalo":"Ver todos los intervalos a la vez";e.target.style.outline=ivAll?"2px solid var(--brass)":"none";renderIvFb();};
+(()=>{const b=document.getElementById("btnLefty"),upd=()=>{b.textContent=lefty?"Zurdo: sí":"Zurdo: no";b.setAttribute("aria-pressed",lefty?"true":"false");b.classList.toggle("on",lefty);};
+  upd();b.onclick=()=>{lefty=!lefty;document.documentElement.classList.toggle("lefty",lefty);try{localStorage.setItem("zurdo",lefty?"1":"0");}catch(e){}upd();renderAll();};})();
 document.getElementById("btnNamesGlobal").onclick=e=>{showNames=!showNames;e.target.textContent=showNames?"Ver: Notas":"Ver: Grados/Roles";renderAll();};
 document.getElementById("btnPlayScale").onclick=playCurrentScale;
 document.getElementById("selStringSet").onchange=e=>{if(triadDisp==="closed")ssIdx=+e.target.value;else trOpenSet=+e.target.value;renderTriads();};
