@@ -149,7 +149,14 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .finder-top{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start;margin:6px 0 4px}
 .finder-l{flex:0 1 640px;min-width:300px}
 .finder-l .minipiano{margin:0}
-.finder-res{flex:1 1 320px;min-width:280px}
+.finder-res{flex:1 1 300px;min-width:260px;max-width:560px}
+.finder-next{flex:1 1 300px;min-width:260px}
+.finder-next h3{font-size:15px;margin:0 0 6px;color:var(--teal-soft)}
+.fn-list{display:flex;flex-wrap:wrap;gap:8px}
+.fn-chip{background:var(--surface2);border:1px solid var(--line);border-top:3px solid var(--fc,var(--line));border-radius:9px;padding:6px 10px;text-align:left;color:var(--ivory);cursor:pointer;min-width:96px}
+.fn-chip:hover{border-color:var(--brass)}
+.fn-chip b{display:block;font-size:15px}
+.fn-chip span{font-size:11px;color:var(--muted)}
 .finder-res h3{font-size:15px;margin:0 0 6px}
 .minipiano .pn-cap{font-size:12px;color:var(--muted);margin-top:4px}
 .saved-lick-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px}
@@ -980,6 +987,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
           <h3 style="margin-top:0">Resultado</h3>
           <div id="finderResult">Toca notas en el mástil.</div>
         </div>
+        <div class="finder-next" id="finderNext"></div>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbFinder"></div></div>
       <div class="legend">
@@ -1228,7 +1236,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
       <p>Las 5 formas de acorde abierto (C-A-G-E-D) movidas con cejilla para tocar el acorde de la tónica actual en 5 sitios distintos del mástil.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('finder')" style="margin-top:0">Diccionario de acordes</h3>
-      <p>Dos herramientas en una. <b>Construir</b>: eliges tónica y tipo (tríadas, sextas, séptimas, novenas, 11ª, 13ª, alterados...) y ves su fórmula y varias digitaciones por el mástil. <b>Identificar</b>: pones tú las notas (una por cuerda) y la app dice qué acorde es, con notación de barra (Do/Mi), si es fundamental o inversión, y otras formas de leer las mismas notas. Para marcar: pulsa una cuerda vacía para añadir una nota, una nota puesta para quitarla, y otro traste de la misma cuerda para moverla. Si tu digitación no es "de libro" (le falta la 5ª o lleva una nota añadida) te da la lectura más cercana y marca en rojo la nota que se sale de la fórmula; con Rasgueo y Arpegio la oyes entera. También explica por qué el <b>dim7 es simétrico</b> (se repite cada 3 trastes y tiene cuatro nombres). Al final, <b>Del nombre a la digitación</b>: escribes una progresión y te doy posiciones abiertas o la triada con sus inversiones, dentro de lo que da una mano.</p>
+      <p>Dos herramientas en una. <b>Construir</b>: eliges tónica y tipo (tríadas, sextas, séptimas, novenas, 11ª, 13ª, alterados...) y ves su fórmula y varias digitaciones por el mástil. <b>Identificar</b>: pones tú las notas (una por cuerda) y la app dice qué acorde es, con notación de barra (Do/Mi), si es fundamental o inversión, y otras formas de leer las mismas notas. Para marcar: pulsa una cuerda vacía para añadir una nota, una nota puesta para quitarla, y otro traste de la misma cuerda para moverla. Al lado del resultado salen los acordes que encajan con el identificado (pulsa uno para oírlo). Si tu digitación no es "de libro" (le falta la 5ª o lleva una nota añadida) te da la lectura más cercana y marca en rojo la nota que se sale de la fórmula; con Rasgueo y Arpegio la oyes entera. También explica por qué el <b>dim7 es simétrico</b> (se repite cada 3 trastes y tiene cuatro nombres). Al final, <b>Del nombre a la digitación</b>: escribes una progresión y te doy posiciones abiertas o la triada con sus inversiones, dentro de lo que da una mano.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('progresiones')" style="margin-top:0">Progresiones</h3>
       <p>La teoría de cómo se encadenan los acordes y un catálogo real por estilos. Primero las tres funciones (tónica = casa, subdominante = viaje, dominante = tensión), las cadencias y los tres movimientos básicos. Después pop, rock, blues (12, 8 compases y menor), folk/latino y jazz: cada progresión suena, se explica por qué funciona, dónde se oye y cómo se toca, con una forma de acorde por cada uno. Al final hay una zona para construir la tuya y mandarla al analizador.</p>
@@ -4193,6 +4201,31 @@ const CHORD_TEMPLATES=[
  {q:"5",sym:"5",name:"power chord",iv:[0,7],deg:["R","5"],noBuild:true}
 ];
 const tplByQ=q=>CHORD_TEMPLATES.find(t=>t.q===q);
+/* Acordes que encajan con el identificado: caminos armónicos habituales según su familia (d = semitonos sobre la fundamental). */
+function nextChordsFor(q){
+  const maj=["maj","6","maj7","maj9","add9","69","b5"],min=["min","m6","m7","m9","mMaj7"],dom=["7","9","11","13","7b9","7s9","7s5","7b5"];
+  if(maj.includes(q))return [[5,"maj7","IV · subdominante"],[7,"7","V7 · pide volver"],[9,"m7","vi · relativo menor"],[2,"m7","ii · prepara la V"],[4,"m7","iii · color suave"],[10,"maj","♭VII · sonido rock"]];
+  if(min.includes(q))return [[5,"m7","iv · oscuro"],[7,"7","V7 · cierre clásico"],[10,"7","♭VII · modal"],[8,"maj7","♭VI · épico"],[3,"maj7","♭III · relativo mayor"],[2,"m7b5","ii° · prepara la V"]];
+  if(dom.includes(q))return [[5,"maj7","I · resuelve (si es V)"],[5,"m7","i · resuelve a menor"],[6,"7","♭II7 · sustituto tritónico"],[7,"m7","ii · lo prepara"],[5,"7","IV7 · blues"]];
+  if(q==="m7b5")return [[5,"7b9","V7 · lo resuelve"],[10,"m7","i · destino menor"],[3,"maj7","♭III"]];
+  if(q==="dim"||q==="dim7")return [[1,"maj7","resuelve medio tono arriba"],[1,"m7","o a menor"],[7,"7","V7"]];
+  if(q==="aug")return [[5,"maj","resuelve a IV / I"],[5,"maj7","I"],[0,"7","V7♯5 → I"]];
+  if(q==="sus2"||q==="sus4")return [[0,"maj","se resuelve a mayor"],[0,"min","o a menor"],[5,"maj7","IV"]];
+  return [];
+}
+function renderFinderNext(el,res){
+  const list=nextChordsFor(res.template.q);
+  if(!list.length){el.innerHTML="";return;}
+  el.innerHTML='<h3>Acordes que encajan</h3><div class="fn-list"></div>';
+  const box=el.querySelector(".fn-list");
+  list.forEach(([d,q,why])=>{
+    const rt=(res.root+d)%12,tpl=tplByQ(q);if(!tpl)return;
+    const b=document.createElement("button");b.className="fn-chip";
+    b.innerHTML=`<b>${nmS(rt)}${tpl.sym}</b><span>${why}</span>`;
+    b.onclick=()=>{try{strum(chordMidis(rt,tpl));}catch(e){console.warn("Audio no disponible:",e);}};
+    box.appendChild(b);
+  });
+}
 /* Todas las lecturas posibles de un conjunto de notas: se prueba cada nota como fundamental.
    La lectura cuya fundamental está en el bajo va primero (es la que se espera al tocarlo). */
 function identifyChordAll(pcsSet,bassPc){
@@ -4315,6 +4348,7 @@ function renderFinder(){
   }
 
   const resEl=document.getElementById("finderResult");
+  document.getElementById("finderNext").innerHTML="";
   if(!notes.length){resEl.innerHTML="Toca notas en el mástil.";return;}
   if(notes.length===1){resEl.innerHTML=`Una sola nota: <b>${nmS(notes[0].pc)}</b> — hacen falta al menos 3 para formar un acorde.`;return;}
   if(uniquePcs.length===2){
@@ -4327,6 +4361,7 @@ function renderFinder(){
     return;
   }
   const inv=finderInversionLabel(result.root,bassPc,result.template);
+  renderFinderNext(document.getElementById("finderNext"),result);
   const chips=notes.map(n=>{
     const idx=result.template.iv.indexOf((n.pc-result.root+12)%12);
     const deg=idx>=0?result.template.deg[idx]:(EXT_NAME[(n.pc-result.root+12)%12]||"?");
