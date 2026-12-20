@@ -146,6 +146,10 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .minipiano{margin:10px 0 2px}
 .minipiano[hidden]{display:none}
 .minipiano svg{display:block;width:100%;height:auto}
+.finder-top{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start;margin:6px 0 4px}
+.finder-top .minipiano{flex:0 1 640px;min-width:300px;margin:4px 0 0}
+.finder-res{flex:1 1 320px;min-width:280px}
+.finder-res h3{font-size:15px;margin:0 0 6px}
 .minipiano .pn-cap{font-size:12px;color:var(--muted);margin-top:4px}
 .saved-lick-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px}
 .saved-lick-item .sl-actions{display:flex;gap:6px;flex-shrink:0}
@@ -968,6 +972,13 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <button class="btn-gold" id="btnFinderStrum" disabled>▶ Rasgueo</button>
         <button class="btn" id="btnFinderArp" disabled>▶ Arpegio</button>
       </div>
+      <div class="finder-top">
+        <div id="pn_fbFinder" class="minipiano"></div>
+        <div class="finder-res" id="finderResultCard">
+          <h3 style="margin-top:0">Resultado</h3>
+          <div id="finderResult">Toca notas en el mástil de abajo para identificar el acorde.</div>
+        </div>
+      </div>
       <div class="fb-scroll"><div class="fretboard" id="fbFinder"></div></div>
       <div class="legend">
         <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>R</span>
@@ -976,10 +987,6 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <span><span class="sw" style="background:#9C6FB8"></span>7ª</span>
         <span>Pulsa una cuerda vacía para añadir una nota; pulsa una nota puesta para quitarla; pulsa otro traste de la misma cuerda para moverla.</span>
       </div>
-    </div>
-    <div class="card" id="finderResultCard">
-      <h3 style="margin-top:0">Resultado</h3>
-      <div id="finderResult">Toca notas en el mástil de arriba para identificar el acorde.</div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Del nombre a la digitación</h3>
@@ -4306,7 +4313,7 @@ function renderFinder(){
   }
 
   const resEl=document.getElementById("finderResult");
-  if(!notes.length){resEl.innerHTML="Toca notas en el mástil de arriba para identificar el acorde.";return;}
+  if(!notes.length){resEl.innerHTML="Toca notas en el mástil de abajo para identificar el acorde.";return;}
   if(notes.length===1){resEl.innerHTML=`Una sola nota: <b>${nmS(notes[0].pc)}</b> — hacen falta al menos 3 para formar un acorde.`;return;}
   if(uniquePcs.length===2){
     const iv=(uniquePcs[1]-uniquePcs[0]+12)%12;
