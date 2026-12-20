@@ -4230,18 +4230,29 @@ function renderFinderNext(el,res){
 /* Todas las lecturas posibles de un conjunto de notas: se prueba cada nota como fundamental.
    La lectura cuya fundamental está en el bajo va primero (es la que se espera al tocarlo). */
 function identifyChordAll(pcsSet,bassPc){
+  /* Convenciones al nombrar un acorde:
+     1) Todas las notas deben pertenecer al acorde; solo se pueden omitir la 5ª (en acordes de 4+ notas) y la 9ª/11ª de los acordes extendidos; nunca la 3ª.
+     2) Manda la lectura con la fundamental en el bajo (posición fundamental); si no la hay, se nombra como inversión o bajo de barra (C/E).
+     3) A igualdad, el acorde más sencillo. */
   if(pcsSet.length<3)return [];
   const out=[];
   for(const rootPc of pcsSet){
-    const rel=pcsSet.map(p=>(p-rootPc+12)%12).sort((a,b)=>a-b);
-    const relSet=new Set(rel);
+    const rel=pcsSet.map(p=>(p-rootPc+12)%12);
     for(const tpl of CHORD_TEMPLATES){
       if(tpl.q==="5")continue;
-      const t=tpl.iv.slice().sort((a,b)=>a-b);
-      if(rel.length===t.length&&rel.every((v,i)=>v===t[i]))out.push({root:rootPc,template:tpl});
+      if(rel.some(x=>!tpl.iv.includes(x)))continue;            /* sobra alguna nota */
+      const missing=tpl.iv.filter(x=>!rel.includes(x));
+      const has7=tpl.deg.some(d=>["7","♭7","♭♭7"].includes(d));
+      const omit=tpl.omit||((has7||tpl.iv.length>=5)?["5"]:[]); /* la 5ª se omite en séptimas y novenas, no en 6ªs ni add9 */
+      if(missing.some(x=>!omit.includes(tpl.deg[tpl.iv.indexOf(x)])))continue; /* falta una nota imprescindible */
+      let score=100;
+      missing.forEach(x=>{score-=tpl.deg[tpl.iv.indexOf(x)]==="5"?3:5;});
+      score+=rootPc===bassPc?30:-10;
+      score-=Math.max(0,tpl.iv.length-4);
+      out.push({root:rootPc,template:tpl,missing,extra:[],score});
     }
   }
-  out.sort((a,b)=>(b.root===bassPc)-(a.root===bassPc));
+  out.sort((a,b)=>b.score-a.score);
   return out;
 }
 /* Nombre de una nota que sobra respecto a la plantilla (tensión suelta). */
@@ -4260,7 +4271,7 @@ function identifyChordApprox(pcsSet,bassPc){
       const extra=rel.filter(x=>!tpl.iv.includes(x));
       if(missing.length>1||extra.length>2)continue;
       if(missing.includes(0)||missing.includes(chordReqIv(tpl)))continue;
-      const score=100-missing.length*10-extra.length*6+(rootPc===bassPc?5:0);
+      const score=100-missing.length*10-extra.length*6+(rootPc===bassPc?25:0);
       const key=rootPc+"|"+tpl.q;
       if(!best.has(key)||best.get(key).score<score)best.set(key,{root:rootPc,template:tpl,missing,extra,score});
     }
@@ -4317,12 +4328,6 @@ function renderFinder(){
   let matches=identifyChordAll(uniquePcs,bassPc);
   let approx=false;
   if(!matches.length&&uniquePcs.length>=3){matches=identifyChordApprox(uniquePcs,bassPc);approx=matches.length>0;}
-  /* Si ninguna lectura exacta tiene la fundamental en el bajo, pero con la nota del bajo como fundamental
-     el acorde es de 5+ notas y solo le falta una que se omite por costumbre (5ª o 9ª), manda esa lectura (Fm11 antes que Lab6/9/Fa). */
-  if(matches.length&&!approx&&!matches.some(m=>m.root===bassPc)&&uniquePcs.length>=5){
-    const pref=identifyChordApprox(uniquePcs,bassPc).find(m=>m.root===bassPc&&!m.extra.length&&m.missing.length&&m.missing.every(x=>(m.template.omit||[]).includes(m.template.deg[m.template.iv.indexOf(x)])));
-    if(pref)matches=[pref,...matches];
-  }
   const result=matches[0]||null;
 
   const el=document.getElementById("fbFinder");const geo=fbBase(el);
@@ -4374,8 +4379,8 @@ function renderFinder(){
     const deg=idx>=0?result.template.deg[idx]:(EXT_NAME[(n.pc-result.root+12)%12]||"?");
     return `<span class="nchip" style="background:${idx>=0?DEG_COLOR(deg):"#C1584B"}"><b>${deg}</b><span>${nmS(n.pc)}</span></span>`;
   }).join('<span class="muted" style="align-self:center">›</span>');
-  const altList=approx?matches.slice(1,4).filter(m=>m.score>=result.score-20):matches.slice(1);
-  const alts=altList.map(m=>`${fullChordName(m.root,m.template,bassPc)}${approx?approxSuffix(m):""} <span class="muted">(${finderInversionLabel(m.root,bassPc,m.template)})</span>`);
+  const altList=matches.slice(1,5).filter(m=>m.score>=result.score-45);
+  const alts=altList.map(m=>`${fullChordName(m.root,m.template,bassPc)}${(approx||m.missing&&m.missing.length)?approxSuffix(m):""} <span class="muted">(${finderInversionLabel(m.root,bassPc,m.template)})</span>`);
   const approxNote=approx?`<p class="hint" style="margin:6px 0 0">Aproximado${result.missing.length?` · falta la ${result.missing.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")}`:""}${result.extra.length?` · añadida: ${result.extra.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")}`:""} (en rojo)</p>`:"";
   resEl.innerHTML=`<div style="font-family:'Fraunces',serif;font-size:34px;color:var(--brass);line-height:1.1">${fullChordName(result.root,result.template,bassPc)}${approx?`<span style="font-size:18px;color:var(--teal-soft)">${approxSuffix(result)}</span>`:""}</div>
     <p style="margin:6px 0">${nmS(result.root)} ${result.template.name} · <b>${inv}</b>${inv.startsWith("Fundamental")?"":` · bajo: <b>${nmS(bassPc)}</b>`}</p>
