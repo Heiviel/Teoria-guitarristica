@@ -147,7 +147,8 @@ input.txt{background:var(--surface2);color:var(--ivory);border:1px solid var(--l
 .minipiano[hidden]{display:none}
 .minipiano svg{display:block;width:100%;height:auto}
 .finder-top{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start;margin:6px 0 4px}
-.finder-top .minipiano{flex:0 1 640px;min-width:300px;margin:4px 0 0}
+.finder-l{flex:0 1 640px;min-width:300px}
+.finder-l .minipiano{margin:0}
 .finder-res{flex:1 1 320px;min-width:280px}
 .finder-res h3{font-size:15px;margin:0 0 6px}
 .minipiano .pn-cap{font-size:12px;color:var(--muted);margin-top:4px}
@@ -966,17 +967,18 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
     </div>
     <div class="card">
       <h2>Identificar un acorde</h2>
-      <p>Marca notas en el mástil (una por cuerda, como al tocar de verdad) y te digo qué acorde es — tónica, calidad, y si es la posición fundamental o qué inversión, mirando cuál es la nota más grave.</p>
-      <div class="controls">
-        <button class="btn" id="btnFinderReset">↺ Borrar todo</button>
-        <button class="btn-gold" id="btnFinderStrum" disabled>▶ Rasgueo</button>
-        <button class="btn" id="btnFinderArp" disabled>▶ Arpegio</button>
-      </div>
       <div class="finder-top">
-        <div id="pn_fbFinder" class="minipiano"></div>
+        <div class="finder-l">
+          <div class="controls" style="margin:0 0 8px">
+            <button class="btn" id="btnFinderReset">↺ Borrar todo</button>
+            <button class="btn-gold" id="btnFinderStrum" disabled>▶ Rasgueo</button>
+            <button class="btn" id="btnFinderArp" disabled>▶ Arpegio</button>
+          </div>
+          <div id="pn_fbFinder" class="minipiano"></div>
+        </div>
         <div class="finder-res" id="finderResultCard">
           <h3 style="margin-top:0">Resultado</h3>
-          <div id="finderResult">Toca notas en el mástil de abajo para identificar el acorde.</div>
+          <div id="finderResult">Toca notas en el mástil.</div>
         </div>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbFinder"></div></div>
@@ -985,7 +987,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
         <span><span class="sw" style="background:#4FA8A0"></span>3ª</span>
         <span><span class="sw" style="background:#E4C766"></span>5ª</span>
         <span><span class="sw" style="background:#9C6FB8"></span>7ª</span>
-        <span>Pulsa una cuerda vacía para añadir una nota; pulsa una nota puesta para quitarla; pulsa otro traste de la misma cuerda para moverla.</span>
+        
       </div>
     </div>
     <div class="card">
@@ -1226,7 +1228,7 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
       <p>Las 5 formas de acorde abierto (C-A-G-E-D) movidas con cejilla para tocar el acorde de la tónica actual en 5 sitios distintos del mástil.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('finder')" style="margin-top:0">Diccionario de acordes</h3>
-      <p>Dos herramientas en una. <b>Construir</b>: eliges tónica y tipo (tríadas, sextas, séptimas, novenas, 11ª, 13ª, alterados...) y ves su fórmula y varias digitaciones por el mástil. <b>Identificar</b>: pones tú las notas (una por cuerda) y la app dice qué acorde es, con notación de barra (Do/Mi), si es fundamental o inversión, y otras formas de leer las mismas notas. Si tu digitación no es "de libro" (le falta la 5ª o lleva una nota añadida) te da la lectura más cercana y marca en rojo la nota que se sale de la fórmula; con Rasgueo y Arpegio la oyes entera. También explica por qué el <b>dim7 es simétrico</b> (se repite cada 3 trastes y tiene cuatro nombres). Al final, <b>Del nombre a la digitación</b>: escribes una progresión y te doy posiciones abiertas o la triada con sus inversiones, dentro de lo que da una mano.</p>
+      <p>Dos herramientas en una. <b>Construir</b>: eliges tónica y tipo (tríadas, sextas, séptimas, novenas, 11ª, 13ª, alterados...) y ves su fórmula y varias digitaciones por el mástil. <b>Identificar</b>: pones tú las notas (una por cuerda) y la app dice qué acorde es, con notación de barra (Do/Mi), si es fundamental o inversión, y otras formas de leer las mismas notas. Para marcar: pulsa una cuerda vacía para añadir una nota, una nota puesta para quitarla, y otro traste de la misma cuerda para moverla. Si tu digitación no es "de libro" (le falta la 5ª o lleva una nota añadida) te da la lectura más cercana y marca en rojo la nota que se sale de la fórmula; con Rasgueo y Arpegio la oyes entera. También explica por qué el <b>dim7 es simétrico</b> (se repite cada 3 trastes y tiene cuatro nombres). Al final, <b>Del nombre a la digitación</b>: escribes una progresión y te doy posiciones abiertas o la triada con sus inversiones, dentro de lo que da una mano.</p>
     </div>
     <div class="card"><h3 class="help-jump" onclick="goToTab('progresiones')" style="margin-top:0">Progresiones</h3>
       <p>La teoría de cómo se encadenan los acordes y un catálogo real por estilos. Primero las tres funciones (tónica = casa, subdominante = viaje, dominante = tensión), las cadencias y los tres movimientos básicos. Después pop, rock, blues (12, 8 compases y menor), folk/latino y jazz: cada progresión suena, se explica por qué funciona, dónde se oye y cómo se toca, con una forma de acorde por cada uno. Al final hay una zona para construir la tuya y mandarla al analizador.</p>
@@ -4313,7 +4315,7 @@ function renderFinder(){
   }
 
   const resEl=document.getElementById("finderResult");
-  if(!notes.length){resEl.innerHTML="Toca notas en el mástil de abajo para identificar el acorde.";return;}
+  if(!notes.length){resEl.innerHTML="Toca notas en el mástil.";return;}
   if(notes.length===1){resEl.innerHTML=`Una sola nota: <b>${nmS(notes[0].pc)}</b> — hacen falta al menos 3 para formar un acorde.`;return;}
   if(uniquePcs.length===2){
     const iv=(uniquePcs[1]-uniquePcs[0]+12)%12;
@@ -4332,13 +4334,12 @@ function renderFinder(){
   }).join('<span class="muted" style="align-self:center">›</span>');
   const altList=approx?matches.slice(1,4).filter(m=>m.score>=result.score-20):matches.slice(1);
   const alts=altList.map(m=>`${fullChordName(m.root,m.template,bassPc)}${approx?approxSuffix(m):""} <span class="muted">(${finderInversionLabel(m.root,bassPc,m.template)})</span>`);
-  const approxNote=approx?`<p class="hint">💡 No es una digitación "de libro"${result.missing.length?` (falta la ${result.missing.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")})`:""}${result.extra.length?` (nota${result.extra.length>1?"s":""} añadida${result.extra.length>1?"s":""}: ${result.extra.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")})`:""}, pero las notas presentes sí forman este acorde. Las notas en rojo son las que se salen de la fórmula.</p>`:"";
+  const approxNote=approx?`<p class="hint" style="margin:6px 0 0">Aproximado${result.missing.length?` · falta la ${result.missing.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")}`:""}${result.extra.length?` · añadida: ${result.extra.map(x=>EXT_NAME[x]||IV_ABR[x]).join(", ")}`:""} (en rojo)</p>`:"";
   resEl.innerHTML=`<div style="font-family:'Fraunces',serif;font-size:34px;color:var(--brass);line-height:1.1">${fullChordName(result.root,result.template,bassPc)}${approx?`<span style="font-size:18px;color:var(--teal-soft)">${approxSuffix(result)}</span>`:""}</div>
     <p style="margin:6px 0">${nmS(result.root)} ${result.template.name} · <b>${inv}</b>${inv.startsWith("Fundamental")?"":` · bajo: <b>${nmS(bassPc)}</b>`}</p>
-    <p class="muted" style="font-size:12px;margin:10px 0 4px">De la nota más grave a la más aguda (grado dentro del acorde):</p>
-    <div class="nchips">${chips}</div>
+        <div class="nchips">${chips}</div>
     ${approxNote}
-    ${alts.length?`<p class="muted" style="font-size:13px;margin-top:12px">Las mismas notas también se pueden leer como: ${alts.join(" · ")}.</p>`:""}`;
+    ${alts.length?`<p class="muted" style="font-size:13px;margin-top:12px">También: ${alts.join(" · ")}</p>`:""}`;
 }
 
 /* ---- Modos y acordes: el acorde de 4 notas que sale de apilar terceras desde la tónica de cada modo ---- */
