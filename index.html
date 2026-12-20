@@ -1964,18 +1964,18 @@ function renderIntervals(){
     g.appendChild(b);
   });
 }
-/* distancia en tonos: 1 tono = 2 semitonos (1 → ½ tono, 3 → 1½ tonos) */
-function toneTxt(n){const w=Math.floor(n/2),num=n%2?(w?w+"½":"½"):String(w);return num+(n===1||n===2?" tono":" tonos");}
+/* distancia en tonos: 1 tono = 2 semitonos (1 → 0.5, 3 → 1.5) */
+function toneTxt(n){const t=n/2;return (Number.isInteger(t)?t:t.toFixed(1))+(n===2?" tono":" tonos");}
 function invLineSvg(s){
   const inv=12-s;
   const x0=20,x12=380,y=58;
   const xs=x0+(x12-x0)*(s/12);
   const colA=IV_COLORS[s]||"#C9A227";
   return `<svg viewBox="0 0 400 120" width="100%" style="max-width:520px;display:block;margin:0 auto">
-    <text x="${(x0+xs)/2}" y="26" text-anchor="middle" font-size="12" fill="#4FA8A0" font-weight="600">${s} semitonos · ${toneTxt(s)}</text>
+    <text text-anchor="middle" font-size="12" fill="#4FA8A0" font-weight="600"><tspan x="${(x0+xs)/2}" y="13">${s} semitonos</tspan><tspan x="${(x0+xs)/2}" y="27">${toneTxt(s)}</tspan></text>
     <path d="M${x0},44 L${x0},36 L${xs},36 L${xs},44" stroke="#4FA8A0" fill="none" stroke-width="2"/>
     <path d="M${xs},72 L${xs},80 L${x12},80 L${x12},72" stroke="#C9A227" fill="none" stroke-width="2"/>
-    <text x="${(xs+x12)/2}" y="96" text-anchor="middle" font-size="12" fill="#C9A227" font-weight="600">${inv} semitonos · ${toneTxt(inv)}</text>
+    <text text-anchor="middle" font-size="12" fill="#C9A227" font-weight="600"><tspan x="${(xs+x12)/2}" y="96">${inv} semitonos</tspan><tspan x="${(xs+x12)/2}" y="110">${toneTxt(inv)}</tspan></text>
     <line x1="${x0}" y1="${y}" x2="${x12}" y2="${y}" stroke="#3A4258" stroke-width="3"/>
     <circle cx="${x0}" cy="${y}" r="15" fill="#C9A227"/><text x="${x0}" y="${y+4}" text-anchor="middle" font-size="10" fill="#161A24" font-weight="700">R</text>
     <circle cx="${xs}" cy="${y}" r="15" fill="${colA}"/><text x="${xs}" y="${y+4}" text-anchor="middle" font-size="10" fill="#161A24" font-weight="700">${IV_ABR[s]}</text>
