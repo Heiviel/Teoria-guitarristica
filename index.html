@@ -4192,6 +4192,7 @@ const CHORD_TEMPLATES=[
  {q:"add9",sym:"add9",name:"add9",iv:[0,4,7,2],deg:["R","3","5","9"]},
  {q:"9",sym:"9",name:"9 (novena)",iv:[0,4,7,10,2],deg:["R","3","5","♭7","9"]},
  {q:"m9",sym:"m9",name:"m9",iv:[0,3,7,10,2],deg:["R","♭3","5","♭7","9"]},
+ {q:"m11",sym:"m11",name:"m11",iv:[0,3,7,10,2,5],deg:["R","♭3","5","♭7","9","11"],omit:["5","9"]},
  {q:"maj9",sym:"maj9",name:"Maj9",iv:[0,4,7,11,2],deg:["R","3","5","7","9"]},
  {q:"69",sym:"6/9",name:"6/9",iv:[0,4,7,9,2],deg:["R","3","5","6","9"]},
  {q:"7b9",sym:"7♭9",name:"7♭9",iv:[0,4,7,10,1],deg:["R","3","5","♭7","♭9"]},
@@ -4203,7 +4204,7 @@ const CHORD_TEMPLATES=[
 const tplByQ=q=>CHORD_TEMPLATES.find(t=>t.q===q);
 /* Acordes que encajan con el identificado: caminos armónicos habituales según su familia (d = semitonos sobre la fundamental). */
 function nextChordsFor(q){
-  const maj=["maj","6","maj7","maj9","add9","69","b5"],min=["min","m6","m7","m9","mMaj7"],dom=["7","9","11","13","7b9","7s9","7s5","7b5"];
+  const maj=["maj","6","maj7","maj9","add9","69","b5"],min=["min","m6","m7","m9","m11","mMaj7"],dom=["7","9","11","13","7b9","7s9","7s5","7b5"];
   if(maj.includes(q))return [[5,"maj7","IV · subdominante"],[7,"7","V7 · pide volver"],[9,"m7","vi · relativo menor"],[2,"m7","ii · prepara la V"],[4,"m7","iii · color suave"],[10,"maj","♭VII · sonido rock"]];
   if(min.includes(q))return [[5,"m7","iv · oscuro"],[7,"7","V7 · cierre clásico"],[10,"7","♭VII · modal"],[8,"maj7","♭VI · épico"],[3,"maj7","♭III · relativo mayor"],[2,"m7b5","ii° · prepara la V"]];
   if(dom.includes(q))return [[5,"maj7","I · resuelve (si es V)"],[5,"m7","i · resuelve a menor"],[6,"7","♭II7 · sustituto tritónico"],[7,"m7","ii · lo prepara"],[5,"7","IV7 · blues"]];
@@ -4316,6 +4317,12 @@ function renderFinder(){
   let matches=identifyChordAll(uniquePcs,bassPc);
   let approx=false;
   if(!matches.length&&uniquePcs.length>=3){matches=identifyChordApprox(uniquePcs,bassPc);approx=matches.length>0;}
+  /* Si ninguna lectura exacta tiene la fundamental en el bajo, pero con la nota del bajo como fundamental
+     el acorde es de 5+ notas y solo le falta una que se omite por costumbre (5ª o 9ª), manda esa lectura (Fm11 antes que Lab6/9/Fa). */
+  if(matches.length&&!approx&&!matches.some(m=>m.root===bassPc)&&uniquePcs.length>=5){
+    const pref=identifyChordApprox(uniquePcs,bassPc).find(m=>m.root===bassPc&&!m.extra.length&&m.missing.length&&m.missing.every(x=>(m.template.omit||[]).includes(m.template.deg[m.template.iv.indexOf(x)])));
+    if(pref)matches=[pref,...matches];
+  }
   const result=matches[0]||null;
 
   const el=document.getElementById("fbFinder");const geo=fbBase(el);
