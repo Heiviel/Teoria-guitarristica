@@ -1115,20 +1115,30 @@ body.topbar-min .topbar-fold{margin:6px 0 -26px}
   <section id="tab-blues" hidden>
     <div class="card">
       <h2>Power chords</h2>
-      <p>Un power chord son solo dos notas: la fundamental y su quinta (y la octava, si quieres más cuerpo). Al no llevar tercera no suena ni mayor ni menor, por eso encaja con cualquier acorde de ese nombre y con distorsión suena compacto. Aquí ves los tres acordes de una progresión I–IV–V a la vez, con la tónica de arriba.</p>
+      <p>Un power chord son solo dos notas: la fundamental y su quinta (y la octava, si quieres más cuerpo). Sin tercera, no suena ni mayor ni menor, y con distorsión suena compacto.</p>
       <div class="controls">
         <select id="selPwStr"></select>
-        <button class="btn-gold" id="btnPwPlay">▶ I – IV – V</button>
+        <button class="btn-gold" id="btnPwOne">▶ Tocar</button>
       </div>
       <div class="fb-scroll"><div class="fretboard" id="fbPower"></div></div>
       <div class="legend">
-        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>I</span>
-        <span><span class="sw" style="background:#9C6FB8;border:2px solid #fff"></span>IV</span>
-        <span><span class="sw" style="background:#C1584B;border:2px solid #fff"></span>V</span>
-        <span>5 = quinta · 8 = octava</span>
+        <span><span class="sw" style="background:#C9A227;border:2px solid #fff"></span>Fundamental</span>
+        <span><span class="sw" style="background:#E4C766"></span>5ª</span>
+        <span><span class="sw" style="background:#4FA8A0"></span>Octava</span>
       </div>
+      <p class="hint" id="pwOneInfo"></p>
+    </div>
+    <div class="card">
+      <h2>Progresiones con power chords</h2>
+      <div class="controls">
+        <select id="selPwProg"></select>
+        <select id="selPwStr2"></select>
+        <button class="btn-gold" id="btnPwPlay">▶ Tocar la progresión</button>
+      </div>
+      <div class="fn-list" id="pwChips" style="margin:6px 0 4px"></div>
+      <div class="fb-scroll"><div class="fretboard" id="fbPowerProg"></div></div>
+      <div class="legend" id="pwLegend"></div>
       <p class="hint" id="pwInfo"></p>
-      <p class="hint">💡 Atajo para localizar el IV y el V: partiendo del I, el IV está en el <b>mismo traste, una cuerda hacia las agudas</b>, y el V <b>dos trastes a su derecha</b>. Es exacto mientras no cruces entre la 3ª y la 2ª cuerda, donde el hueco entre cuerdas es de 4 semitonos y no de 5 (la app lo calcula por altura real, así que el dibujo ya lo tiene en cuenta).</p>
     </div>
     <div class="card">
       <h2>Blues de 12 compases</h2>
@@ -4806,42 +4816,100 @@ function powerShape(a,f){
   return notes;
 }
 const rootFretOn=(a,pc)=>((pc-OPEN[a]%12)+12)%12;
-/* I, IV y V con la raíz del I en la cuerda a: el IV y el V se agrupan en la cuerda de al lado (atajo visual) */
-function ivvPowerShapes(a,tonic){
-  const fI=rootFretOn(a,tonic),midI=OPEN[a]+fI;
-  const a2=a+1<OPEN.length?a+1:a;
-  const place=semis=>{
-    const m=midI+semis;
-    let f=m-OPEN[a2];
-    if(f<0||f>FRETS||Math.abs(f-fI)>8){f=fI+semis;return {s:a,f};}
-    return {s:a2,f};
-  };
-  const iv=place(5),v=place(7);
-  return [{n:"I",color:"#C9A227",notes:powerShape(a,fI)},{n:"IV",color:"#9C6FB8",notes:powerShape(iv.s,iv.f)},{n:"V",color:"#C1584B",notes:powerShape(v.s,v.f)}];
+/* Progresiones con power chords. Cada acorde = [semitonos sobre la tónica, número romano]. */
+const PW_PROGS={
+ rock:{n:"I – IV – V · rock y blues",ch:[[0,"I"],[5,"IV"],[7,"V"]]},
+ pop:{n:"I – V – vi – IV · pop-rock",ch:[[0,"I"],[7,"V"],[9,"vi"],[5,"IV"]]},
+ sixth:{n:"vi – IV – I – V · pop",ch:[[9,"vi"],[5,"IV"],[0,"I"],[7,"V"]]},
+ mixo:{n:"I – ♭VII – IV · rock mixolidio",ch:[[0,"I"],[10,"♭VII"],[5,"IV"]]},
+ b3:{n:"I – ♭III – IV · rock",ch:[[0,"I"],[3,"♭III"],[5,"IV"]]},
+ hard:{n:"i – ♭VII – ♭VI – ♭VII · hard rock",ch:[[0,"i"],[10,"♭VII"],[8,"♭VI"],[10,"♭VII"]]}
+};
+const PW_COL={0:"#C9A227",5:"#9C6FB8",7:"#C1584B",10:"#4FA8A0",9:"#5E8FD0",3:"#D98A4B",8:"#8FB56A"};
+let pwProg="rock",pwFocus=null;
+/* Dónde pisar el power chord de "semis" sobre la tónica: raíz en la cuerda a o la de al lado, en el traste más cercano al del I. */
+function pwPlace(a,tonic,semis){
+  const fI=rootFretOn(a,tonic),midI=OPEN[a]+fI,a2=a+1;
+  let best=null;
+  [a,a2].forEach(st=>[semis,semis-12].forEach(d=>{
+    const f=midI+d-OPEN[st];if(f<0||f>FRETS)return;
+    const diff=Math.abs(f-fI);
+    if(!best||diff<best.diff||(diff===best.diff&&st>best.s))best={s:st,f,diff};
+  }));
+  if(!best){const f=fI+semis;best={s:a,f:Math.min(f,FRETS)};}
+  return best;
+}
+function pwSelects(){
+  [["selPwStr"],["selPwStr2"]].forEach(([id])=>{
+    const sel=document.getElementById(id);sel.innerHTML="";
+    for(let a=0;a+2<OPEN.length;a++)sel.add(new Option(`Raíz en la ${OPEN.length-a}ª cuerda`,a));
+    sel.value=pwStr;
+  });
 }
 function renderPower(){
-  const sel=document.getElementById("selPwStr");sel.innerHTML="";
-  for(let a=0;a+2<OPEN.length;a++)sel.add(new Option(`Raíz del I en la ${OPEN.length-a}ª cuerda`,a));
-  if(pwStr>=OPEN.length-2)pwStr=0;sel.value=pwStr;
-  const shapes=ivvPowerShapes(pwStr,root%12);
+  if(pwStr>=OPEN.length-2)pwStr=0;
+  pwSelects();
+  const tonic=root%12;
+  /* 1) un solo power chord */
+  const shape=powerShape(pwStr,rootFretOn(pwStr,tonic));
   const el=document.getElementById("fbPower");const geo=fbBase(el);
+  const COLS={R:"#C9A227","5":"#E4C766","8":"#4FA8A0"};
+  shape.forEach((n,i)=>{
+    const pc=(OPEN[n.s]+n.f)%12;
+    addDot(el,geo,n.s,n.f,showNames?nmS(pc):n.deg,COLS[n.deg],i===0,false,()=>{try{pluck(OPEN[n.s]+n.f,ctx().currentTime);}catch(e){}});
+  });
+  const nm=shape.map(n=>nmS((OPEN[n.s]+n.f)%12));
+  document.getElementById("pwOneInfo").textContent=`${nmS(tonic)}5 = ${nm[0]} + ${nm[1]||""}${nm[2]?` (y la octava, ${nm[2]})`:""}.`;
+  /* 2) progresión */
+  const prog=PW_PROGS[pwProg]||PW_PROGS.rock;
+  const sp=document.getElementById("selPwProg");
+  if(!sp.options.length)Object.keys(PW_PROGS).forEach(k=>sp.add(new Option(PW_PROGS[k].n,k)));
+  sp.value=pwProg;
+  const chords=pwChords(prog);
+  const chips=document.getElementById("pwChips");chips.innerHTML="";
+  const seenSem=new Set();
+  chords.forEach(c=>{
+    if(seenSem.has(c.semis))return;seenSem.add(c.semis);
+    const b=document.createElement("button");b.className="fn-chip";b.style.setProperty("--fc",c.color);
+    if(pwFocus===c.semis)b.style.borderColor="var(--brass)";
+    b.innerHTML=`<b>${nmS((tonic+c.semis)%12)}5</b><span>${c.rn}</span>`;
+    b.onclick=()=>{pwFocus=pwFocus===c.semis?null:c.semis;renderPower();try{strum(c.notes.map(n=>OPEN[n.s]+n.f));}catch(e){}};
+    chips.appendChild(b);
+  });
+  const el2=document.getElementById("fbPowerProg");const geo2=fbBase(el2);
   const seen=new Set();
-  shapes.forEach(sh=>sh.notes.forEach(n=>{
+  const draw=(c,dim)=>c.notes.forEach((n,i)=>{
     const k=n.s+"_"+n.f;if(seen.has(k))return;seen.add(k);
-    const pc=(OPEN[n.s]+n.f)%12,isR=n.deg==="R"&&n===sh.notes[0];
-    const lbl=showNames?nmS(pc):(isR?sh.n:n.deg);
-    addDot(el,geo,n.s,n.f,lbl,sh.color,isR,false,()=>{try{pluck(OPEN[n.s]+n.f,ctx().currentTime);}catch(e){}});
-  }));
+    const pc=(OPEN[n.s]+n.f)%12,isR=i===0;
+    addDot(el2,geo2,n.s,n.f,showNames?nmS(pc):(isR?c.rn:n.deg),c.color,isR,dim,()=>{try{pluck(OPEN[n.s]+n.f,ctx().currentTime);}catch(e){}});
+  });
+  if(pwFocus!==null){chords.filter(c=>c.semis===pwFocus).forEach(c=>draw(c,false));chords.filter(c=>c.semis!==pwFocus).forEach(c=>draw(c,true));}
+  else chords.forEach(c=>draw(c,false));
+  const lg=document.getElementById("pwLegend");lg.innerHTML="";
+  [...new Map(chords.map(c=>[c.semis,c])).values()].forEach(c=>{lg.insertAdjacentHTML("beforeend",`<span><span class="sw" style="background:${c.color};border:2px solid #fff"></span>${c.rn}</span>`);});
+  lg.insertAdjacentHTML("beforeend","<span>5 = quinta · 8 = octava. Pulsa un acorde de arriba para verlo solo.</span>");
   document.getElementById("pwInfo").textContent=
-    `En ${nmS(root%12)}: I = ${nmS(root%12)}5, IV = ${nmS((root+5)%12)}5, V = ${nmS((root+7)%12)}5. Cada power chord son 2 notas (la fundamental y su 5ª) y, si quieres más cuerpo, la octava.`;
+    `En ${nmS(tonic)}: ${[...new Map(chords.map(c=>[c.semis,c])).values()].map(c=>`${c.rn} = ${nmS((tonic+c.semis)%12)}5`).join(" · ")}. Los puntos que se tocan son notas compartidas entre dos acordes.`;
+}
+function pwChords(prog){
+  const tonic=root%12;
+  return prog.ch.map(([semis,rn])=>{
+    const pl=pwPlace(pwStr,tonic,semis);
+    return {semis,rn,color:PW_COL[semis]||"#C9A227",notes:powerShape(pl.s,pl.f)};
+  });
 }
 function playPower(){
   pwTimers.forEach(clearTimeout);pwTimers=[];
-  const shapes=ivvPowerShapes(pwStr,root%12);
-  shapes.forEach((sh,i)=>pwTimers.push(setTimeout(()=>{
-    flashShapePositions("fbPower",sh.notes.map(n=>[{s:n.s,f:n.f}]),.08);
-    try{strum(sh.notes.map(n=>OPEN[n.s]+n.f));}catch(e){console.warn("Audio no disponible:",e);}
+  const chords=pwChords(PW_PROGS[pwProg]||PW_PROGS.rock);
+  chords.forEach((c,i)=>pwTimers.push(setTimeout(()=>{
+    flashShapePositions("fbPowerProg",c.notes.map(n=>[{s:n.s,f:n.f}]),.08);
+    try{strum(c.notes.map(n=>OPEN[n.s]+n.f));}catch(e){console.warn("Audio no disponible:",e);}
   },i*900)));
+}
+function playPowerOne(){
+  const shape=powerShape(pwStr,rootFretOn(pwStr,root%12));
+  flashShapePositions("fbPower",shape.map(n=>[{s:n.s,f:n.f}]),.08);
+  try{strum(shape.map(n=>OPEN[n.s]+n.f));}catch(e){console.warn("Audio no disponible:",e);}
 }
 /* ---- Blues de 12 compases ---- */
 const bluesVoicingCache=new Map();
@@ -5761,7 +5829,9 @@ document.getElementById("btnProgAnalyze").onclick=()=>{stopProg();progText=docum
 document.getElementById("progInput").onkeydown=e=>{if(e.key==="Enter")document.getElementById("btnProgAnalyze").click();};
 document.getElementById("btnProgPlay").onclick=playProg;
 document.getElementById("selProgTarget").onchange=e=>{progTarget=+e.target.value;renderProg();};
-document.getElementById("selPwStr").onchange=e=>{pwStr=+e.target.value;renderPower();};
+["selPwStr","selPwStr2"].forEach(id=>{document.getElementById(id).onchange=e=>{pwStr=+e.target.value;renderPower();};});
+document.getElementById("selPwProg").onchange=e=>{pwProg=e.target.value;pwFocus=null;renderPower();};
+document.getElementById("btnPwOne").onclick=playPowerOne;
 document.getElementById("btnPwPlay").onclick=playPower;
 document.getElementById("selBluesVariant").onchange=e=>{stopBlues();bluesVariant=e.target.value;renderBlues();};
 document.getElementById("selBluesBpm").onchange=e=>{bluesBpm=+e.target.value;};
@@ -5842,7 +5912,7 @@ document.addEventListener("click",e=>{
    Se lee de los puntos que ya hay dibujados en cada mástil (no hace falta tocar cada pantalla): se redibuja solo
    cuando cambia el mástil. Con pocas notas muestra las alturas reales de la digitación; si hay muchas (todas las
    posiciones, una progresión...) marca las notas en dos octavas, sin importar en cuál suenen. */
-const PIANO_BOARDS=["fbHarm","fbSev","fbQuart","fbTriads","fbPair","fbCycle","fbArp","fbArpF","fbFinder","fbProg","fbPower","fbBlues","fbBlue"];
+const PIANO_BOARDS=["fbHarm","fbSev","fbQuart","fbTriads","fbPair","fbCycle","fbArp","fbArpF","fbFinder","fbProg","fbPower","fbPowerProg","fbBlues","fbBlue"];
 const PIANO_WHITE=[0,2,4,5,7,9,11];
 function pianoSVG(keys,lo,hi){
   const KW=24,KH=84,BW=15,BH=52;
